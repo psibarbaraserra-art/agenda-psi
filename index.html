@@ -248,6 +248,8 @@ textarea.big { min-height: 130px; font-size: 13px; }
 .hrow small { color: var(--muted); }
 .hbtns { display: flex; gap: 6px; flex-wrap: wrap; }
 .hb { font: 600 12.5px var(--font-body); padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+.pix input { flex: 1 1 140px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
+.pix .row { flex-wrap: wrap; }
 .hb.ok { background: var(--wine); color: var(--on-wine); border-color: var(--wine); }
 
 /* nome do paciente clicável */
@@ -374,7 +376,8 @@ body.sheet-open .wrap { display: none; }
       </div>
       <div class="pix">
         <span>Pagamento via Pix</span>
-        <div class="row"><code id="pixnum">92981135631</code><button class="ghost" id="copypix">Copiar</button></div>
+        <div class="row" id="pixview"><code id="pixnum">92981135631</code><button class="ghost" id="copypix">Copiar</button><button class="ghost" id="editpix">Alterar</button></div>
+        <div class="row" id="pixedit" hidden><input id="pixinp" type="text" maxlength="80" autocomplete="off" aria-label="Chave Pix" placeholder="CPF, telefone, e-mail ou chave aleatória"><button class="ghost" id="savepix">Salvar</button><button class="ghost" id="cancelpix">Cancelar</button></div>
       </div>
     </aside>
   </div>
@@ -1389,6 +1392,24 @@ body.sheet-open .wrap { display: none; }
     }, function () { toast('Não foi possível salvar. Tente de novo.'); });
   });
 
+  /* chave Pix editável (fica no aparelho e acompanha a sincronização) */
+  var LSPIX = 'agenda-barbara-serra-pix-v1', PIX = '92981135631';
+  try { PIX = localStorage.getItem(LSPIX) || PIX; } catch (e) {}
+  function paintPix() { $('pixnum').textContent = PIX; }
+  paintPix();
+  $('editpix').addEventListener('click', function () {
+    $('pixinp').value = PIX; $('pixview').hidden = true; $('pixedit').hidden = false; $('pixinp').focus();
+  });
+  $('cancelpix').addEventListener('click', function () { $('pixedit').hidden = true; $('pixview').hidden = false; });
+  function salvarPix() {
+    var v = $('pixinp').value.trim();
+    if (!v) { toast('Digite a chave Pix.'); return; }
+    PIX = v; try { localStorage.setItem(LSPIX, PIX); } catch (e) {}
+    paintPix(); $('pixedit').hidden = true; $('pixview').hidden = false; toast('Chave Pix atualizada');
+    touched();
+  }
+  $('savepix').addEventListener('click', salvarPix);
+  $('pixinp').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvarPix(); } });
   $('copypix').addEventListener('click', function () {
     var txt = $('pixnum').textContent;
     var fallback = function () {
@@ -1632,7 +1653,7 @@ body.sheet-open .wrap { display: none; }
   function curMap() {
     var m = {}; COLS.forEach(function (c) { m[c] = {}; });
     ['agenda', 'pacientes', 'evolucoes', 'tarefas'].forEach(function (c) { arrOf(c).forEach(function (r) { if (r && r.id) m[c][r.id] = r; }); });
-    m.config.servicos = { id: 'servicos', lista: SERVICES };
+    m.config.servicos = { id: 'servicos', lista: SERVICES, pix: PIX };
     return m;
   }
   function loadBase() {
@@ -1653,9 +1674,10 @@ body.sheet-open .wrap { display: none; }
     if (it.c === 'config') {
       if (it.d) return;
       var o = null; try { o = JSON.parse(it.j); } catch (e) {}
+      if (o && typeof o.pix === 'string' && o.pix) { PIX = o.pix; try { localStorage.setItem(LSPIX, PIX); } catch (e) {} paintPix(); }
       if (o && Array.isArray(o.lista) && o.lista.length) {
         SERVICES = o.lista; try { localStorage.setItem(LSS, JSON.stringify(SERVICES)); } catch (e) {}
-        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES }), u: it.u };
+        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES, pix: PIX }), u: it.u };
       }
       return;
     }
