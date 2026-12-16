@@ -1,11 +1,5 @@
 /**
- * Caixa de entrada das atividades e sincronizacao da Agenda Psi (Barbara Serra) - versao 7.
- * Versao 5: recebe so as respostas das atividades terapeuticas (aba "Atividades").
- * Versao 6: guarda a sincronizacao entre aparelhos (aba "Sincronizacao"). Os dados chegam
- *           ja criptografados pelo aplicativo: a planilha nao consegue le-los.
- * Versao 7: recebe as respostas do link de confirmacao de sessao (aba "Confirmacoes"). Chegam so um
- *           codigo aleatorio e a resposta (sim/nao): nenhum nome, data ou telefone do paciente.
- * Cadastros com nome, CPF e nascimento nao sao mais recebidos: a psicologa cadastra na Agenda.
+ * Caixa de entrada dos cadastros da Agenda Psi (Barbara Serra) - versao 4 (cadastros + sincronizacao entre aparelhos).
  *
  * 1) Troque SENHA (so na linha abaixo) por uma senha so sua, com letras e numeros.
  * 2) Salve (disquete). No menu de funcoes (ao lado de Executar) escolha "autorizar", clique em Executar
@@ -32,44 +26,60 @@ function aba_() {
   if (!sh) { sh = ss.insertSheet('Cadastros'); sh.appendRow(['id', 'recebido em', 'cadastro', 'importado']); }
   return sh;
 }
-function abaAtividades_() {
+function dados_() {
   const ss = planilha_();
-  let sh = ss.getSheetByName('Atividades');
-  if (!sh) { sh = ss.insertSheet('Atividades'); sh.appendRow(['id', 'recebido em', 'resposta', 'importado']); }
+  let sh = ss.getSheetByName('Dados');
+  if (!sh) {
+    sh = ss.insertSheet('Dados');
+    sh.appendRow(['colecao', 'id', 'atualizado', 'apagado', 'json', 'servidor']);
+    sh.getRange('A:F').setNumberFormat('@');
+  }
   return sh;
 }
-function abaSync_() {
-  const ss = planilha_();
-  let sh = ss.getSheetByName('Sincronizacao');
-  if (!sh) { sh = ss.insertSheet('Sincronizacao'); sh.getRange(1, 1).setValue('Dados criptografados pelo aplicativo. Nao edite.'); }
-  return sh;
+const COLECOES = ['agenda', 'pacientes', 'evolucoes', 'tarefas', 'config'];
+
+// Sincronizacao: recebe o que mudou num aparelho e devolve o que mudou nos outros.
+function sync_(o) {
+  const sh = dados_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const ult = sh.getLastRow();
+    const rows = ult > 1 ? sh.getRange(2, 1, ult - 1, 6).getValues() : [];
+    const idx = {};
+    let maxSrv = 0;
+    rows.forEach(function (r, k) { idx[r[0] + '|' + r[1]] = k; if (+r[5] > maxSrv) maxSrv = +r[5]; });
+    const srv = Math.max(Date.now(), maxSrv + 1);
+    const since = +o.since || 0;
+    const aceitos = {}, devolver = {}, rejeitados = [];
+    let mudou = false;
+    (Array.isArray(o.changes) ? o.changes : []).forEach(function (ch) {
+      if (!ch || COLECOES.indexOf(ch.c) < 0 || typeof ch.i !== 'string' || !ch.i || ch.i.length > 80) return;
+      let j = ch.d ? '' : String(ch.j || '');
+      if (j.length > 45000) { rejeitados.push(ch.i); return; }
+      const key = ch.c + '|' + ch.i, k = idx[key], u = +ch.u || 0;
+      if (k !== undefined) {
+        if (+rows[k][2] > u) { devolver[key] = true; return; }
+        if (ch.d) j = String(rows[k][4] || '');  // apagar nao destroi o conteudo (fica recuperavel)
+        rows[k] = [ch.c, ch.i, u, ch.d ? 1 : 0, j, srv];
+      } else {
+        rows.push([ch.c, ch.i, u, ch.d ? 1 : 0, j, srv]);
+        idx[key] = rows.length - 1;
+      }
+      aceitos[key] = true; mudou = true;
+    });
+    if (mudou) sh.getRange(2, 1, rows.length, 6).setValues(rows);
+    const items = [];
+    rows.forEach(function (r) {
+      const key = r[0] + '|' + r[1];
+      if ((!aceitos[key] && +r[5] > since) || devolver[key]) items.push({ c: String(r[0]), i: String(r[1]), u: +r[2], d: +r[3] ? 1 : 0, j: String(r[4] || '') });
+    });
+    return { ok: true, cursor: Math.max(since, mudou ? srv : maxSrv), items: items, rejeitados: rejeitados };
+  } finally {
+    lock.releaseLock();
+  }
 }
-function abaConf_() {
-  const ss = planilha_();
-  let sh = ss.getSheetByName('Confirmacoes');
-  if (!sh) { sh = ss.insertSheet('Confirmacoes'); sh.appendRow(['id', 'recebido em', 'codigo', 'resposta', 'importado']); }
-  return sh;
-}
-function senhaOk_(t) { return SENHA !== PADRAO && String(t || '').trim() === SENHA.trim(); }
-function syncLer_() {
-  const sh = abaSync_();
-  const n = sh.getLastRow();
-  const ver = Number(PropertiesService.getScriptProperties().getProperty('SYNC_VER') || 0);
-  if (n < 2) return { ver: ver, data: '' };
-  const vals = sh.getRange(2, 1, n - 1, 1).getValues();
-  return { ver: ver, data: vals.map(function (r) { return String(r[0]); }).join('') };
-}
-function syncGravar_(data) {
-  const sh = abaSync_();
-  const PEDACO = 40000, linhas = [];
-  for (let i = 0; i < data.length; i += PEDACO) linhas.push([data.slice(i, i + PEDACO)]);
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).clearContent();
-  if (linhas.length) sh.getRange(2, 1, linhas.length, 1).setNumberFormat('@').setValues(linhas);
-  const props = PropertiesService.getScriptProperties();
-  const ver = Number(props.getProperty('SYNC_VER') || 0) + 1;
-  props.setProperty('SYNC_VER', String(ver));
-  return ver;
-}
+
 function resp_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -81,35 +91,14 @@ function autorizar() {
 function doPost(e) {
   try {
     const o = JSON.parse(e.postData.contents);
-    if (o && o.sync === 'put') {
-      if (!senhaOk_(o.token)) return resp_({ ok: false, erro: 'token' });
-      if (typeof o.data !== 'string' || o.data.indexOf('{') !== 0 || o.data.length > 20000000) return resp_({ ok: false, erro: 'dados' });
-      const trava = LockService.getScriptLock();
-      trava.waitLock(30000);
-      try {
-        const atual = Number(PropertiesService.getScriptProperties().getProperty('SYNC_VER') || 0);
-        if (Number(o.base || 0) !== atual) return resp_({ ok: false, erro: 'conflito', ver: atual });
-        return resp_({ ok: true, ver: syncGravar_(o.data) });
-      } finally { trava.releaseLock(); }
+    if (o && o.action === 'sync') {
+      if (SENHA === PADRAO || String(o.token || '').trim() !== SENHA.trim()) return resp_({ ok: false, erro: 'token' });
+      return resp_(sync_(o));
     }
-    if (o && typeof o.conf === 'string') {
-      // paciente confirmou ou pediu para desmarcar pelo link (sem dados pessoais)
-      if (!/^[A-Za-z0-9]{12,40}$/.test(o.conf) || (o.r !== 'sim' && o.r !== 'nao')) return resp_({ ok: false, erro: 'dados' });
-      const tc = LockService.getScriptLock();
-      tc.waitLock(15000);
-      try {
-        const sc = abaConf_();
-        if (sc.getLastRow() > 5000) return resp_({ ok: false, erro: 'cheio' });
-        sc.appendRow([Utilities.getUuid(), new Date().toISOString(), o.conf, o.r, '']);
-      } finally { tc.releaseLock(); }
-      return resp_({ ok: true });
-    }
-    if (!o || typeof o.code !== 'string') return resp_({ ok: false, erro: 'dados' });
-    const atividade = o.code.indexOf('AT1:') === 0 && o.code.length <= 45000;
-    if (!atividade) return resp_({ ok: false, erro: 'dados' });
+    if (!o || typeof o.code !== 'string' || o.code.length > 8000 || o.code.indexOf('BS1:') !== 0) return resp_({ ok: false, erro: 'dados' });
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
-    try { abaAtividades_().appendRow([Utilities.getUuid(), new Date().toISOString(), o.code, '']); } finally { lock.releaseLock(); }
+    try { aba_().appendRow([Utilities.getUuid(), new Date().toISOString(), o.code, '']); } finally { lock.releaseLock(); }
     return resp_({ ok: true });
   } catch (err) {
     return resp_({ ok: false, erro: 'falha', detalhe: String(err) });
@@ -122,27 +111,12 @@ function doGet(e) {
     const p = (e && e.parameter) || {};
     if (p.ping) {
       const sh = aba_();
-      return resp_({ ok: true, versao: 7, senhaConfigurada: SENHA !== PADRAO, planilha: planilha_().getUrl(), linhas: Math.max(0, sh.getLastRow() - 1) });
+      return resp_({ ok: true, versao: 8, senhaConfigurada: SENHA !== PADRAO, planilha: planilha_().getUrl(), linhas: Math.max(0, sh.getLastRow() - 1) });
     }
-    if (!senhaOk_(p.token)) return resp_({ ok: false, erro: 'token' });
-    if (p.action === 'sync_get') { const r = syncLer_(); return resp_({ ok: true, ver: r.ver, data: r.data }); }
-    if (p.action === 'confirmacoes' || p.action === 'confirmacoes_ok') {
-      const sc = abaConf_();
-      const dc = sc.getDataRange().getValues();
-      if (p.action === 'confirmacoes_ok') {
-        const idc = String(p.ids || '').split(',');
-        // apaga as linhas ja lidas pela Agenda (de baixo para cima)
-        for (let i = dc.length - 1; i >= 1; i--) if (idc.indexOf(String(dc[i][0])) > -1) sc.deleteRow(i + 1);
-        return resp_({ ok: true });
-      }
-      const conf = [];
-      for (let i = 1; i < dc.length; i++) conf.push({ id: String(dc[i][0]), ts: String(dc[i][1]), t: String(dc[i][2]), r: String(dc[i][3]) });
-      return resp_({ ok: true, itens: conf });
-    }
-    const ativ = p.action === 'atividades' || p.action === 'atividades_ok';
-    const sh = ativ ? abaAtividades_() : aba_();
+    if (SENHA === PADRAO || String(p.token || '').trim() !== SENHA.trim()) return resp_({ ok: false, erro: 'token' });
+    const sh = aba_();
     const dados = sh.getDataRange().getValues();
-    if (p.action === 'done' || p.action === 'atividades_ok') {
+    if (p.action === 'done') {
       const ids = String(p.ids || '').split(',');
       for (let i = 1; i < dados.length; i++) if (ids.indexOf(String(dados[i][0])) > -1) sh.getRange(i + 1, 4).setValue('sim');
       return resp_({ ok: true });
