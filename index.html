@@ -272,6 +272,8 @@ textarea.big { min-height: 130px; font-size: 13px; }
 .doc small { color: var(--muted); grid-column: 1; }
 .doc .x { grid-row: 1 / span 2; grid-column: 2; }
 .pat.dim { opacity: .55; }
+.gprev { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
+.imgrow { margin: 10px 0 4px; }
 .grp { padding: 10px 0; border-top: 1px solid var(--line); }
 .grp:first-child { border-top: 0; padding-top: 0; }
 .ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
@@ -504,6 +506,7 @@ body.sheet-open .wrap { display: none; }
       <button type="button" class="stab" data-p="fin" aria-selected="false">Financeiro</button>
     </div>
     <div class="sum" id="p-sum"></div>
+    <div class="imgrow"><button type="button" class="ghost" id="p-img">Imagem das sessões para enviar</button></div>
     <div class="pane" id="pane-dados">
     <label for="p-tipo">Tipo de atendimento
       <select id="p-tipo"><option value="individual">Individual</option><option value="casal">Casal</option></select>
@@ -522,6 +525,10 @@ body.sheet-open .wrap { display: none; }
         <select id="p-mod"><option>Presencial</option><option>Online</option><option>Sem preferência</option></select>
       </label>
     </div>
+    <label for="p-fuso">Horário do paciente
+      <select id="p-fuso"><option value="manaus">Igual ao meu (Manaus)</option><option value="brasilia">Horário de Brasília (+1h)</option><option value="acre">Horário do Acre (−1h)</option><option value="noronha">Fernando de Noronha (+2h)</option></select>
+    </label>
+    <div class="hint" style="margin:-6px 0 4px">Você sempre marca a sessão no seu horário. Na mensagem e na imagem para o paciente, o horário aparece no fuso dele.</div>
     <div class="resp" id="p-c2" hidden>
       <h3>Pessoa 2</h3>
       <label for="p-n2">Nome completo<input id="p-n2" type="text" maxlength="90"></label>
@@ -661,6 +668,24 @@ body.sheet-open .wrap { display: none; }
       </div>
     </div>
   </form>
+</div>
+
+<div class="overlay" id="gov" hidden>
+  <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="gttl">
+    <h2 id="gttl">Imagem das sessões</h2>
+    <img class="gprev" id="g-prev" alt="Prévia da imagem com as sessões do paciente">
+    <div class="warn" id="g-err" hidden></div>
+    <label for="g-pol">Texto de remarcação (você pode editar)
+      <textarea id="g-pol" maxlength="400"></textarea>
+    </label>
+    <div class="actions">
+      <div class="r">
+        <button type="button" class="ghost" id="g-close">Fechar</button>
+        <button type="button" class="ghost" id="g-dl">Baixar imagem</button>
+        <button type="button" class="cta" id="g-share">Enviar</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="overlay" id="ioverlay" hidden>
@@ -864,6 +889,13 @@ body.sheet-open .wrap { display: none; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ehPacote(a) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === a.servico) return !!SERVICES[i].pacote; return false; }
   function inclPacote(a) { return !(+a.valor > 0) && (ehPacote(a) || serieDe(a).n > 1); }
+  var FUSOS = { manaus: { d: 0, n: '' }, brasilia: { d: 1, n: 'horário de Brasília' }, acre: { d: -1, n: 'horário do Acre' }, noronha: { d: 2, n: 'horário de Fernando de Noronha' } };
+  function fusoDe(p) { return FUSOS[p && p.fuso] || FUSOS.manaus; }
+  function aoPaciente(dia, hora, p) {
+    var f = fusoDe(p); if (!f.d) return { dia: dia, hora: hora, nota: '' };
+    var hm = String(hora).split(':'), d = parse(dia); d.setHours(+hm[0] + f.d, +hm[1] || 0);
+    return { dia: ymd(d), hora: pad(d.getHours()) + ':' + pad(d.getMinutes()), nota: f.n };
+  }
   function svcName(id) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === id) return SERVICES[i].nome; return 'Sessão'; }
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -938,7 +970,7 @@ body.sheet-open .wrap { display: none; }
   function plsLoad() { try { return JSON.parse(localStorage.getItem(LSP) || '[]'); } catch (e) { return []; } }
   function plsSave() { try { localStorage.setItem(LSP, JSON.stringify(pats)); } catch (e) {} touched(); }
   function pstrip(p) {
-    return { nome: p.nome, nasc: p.nasc || '', tel: p.tel || '', email: p.email || '', mod: p.mod || 'Presencial',
+    return { nome: p.nome, nasc: p.nasc || '', tel: p.tel || '', email: p.email || '', mod: p.mod || 'Presencial', fuso: p.fuso || 'manaus',
       tipo: p.tipo === 'casal' ? 'casal' : 'individual', n1: p.n1 || '', n2: p.n2 || '', nasc2: p.nasc2 || '', tel2: p.tel2 || '', cpf2: p.cpf2 || '', email2: p.email2 || '', rel: p.rel || '', desde: p.desde || '', filhos: p.filhos || '',
       cpf: p.cpf || '', rc: p.rc || '', rn: p.rn || '', rp: p.rp || '', rt: p.rt || '', obs: p.obs || '', criado: p.criado || ymd(new Date()), prot: p.prot || {}, fin: p.fin || {} };
   }
@@ -1072,7 +1104,8 @@ body.sheet-open .wrap { display: none; }
     var minor = !casal && ageNow(p.nasc) < 18;
     var n = casal ? (waNum(who.tel) || (idx === undefined ? waNum(ps[1].tel) : '')) : (waNum(minor && p.rt ? p.rt : p.tel) || waNum(p.tel) || waNum(p.rt));
     if (!n) return '';
-    var quando = parse(a.dia).toLocaleDateString('pt-BR', { weekday: 'long' }) + ', ' + fmtBr(a.dia).slice(0, 5) + ' às ' + a.hora;
+    var lp = aoPaciente(a.dia, a.hora, p);
+    var quando = parse(lp.dia).toLocaleDateString('pt-BR', { weekday: 'long' }) + ', ' + fmtBr(lp.dia).slice(0, 5) + ' às ' + lp.hora + (lp.nota ? ', ' + lp.nota : '');
     var s = serieDe(a);
     var outro = casal ? ps[(idx || 0) ? 0 : 1] : null;
     var txt = 'Olá, ' + firstName(casal ? who.nome : (minor && p.rn ? p.rn : p.nome)) + '! Aqui é a Bárbara Serra, psicóloga. ' +
@@ -1194,7 +1227,7 @@ body.sheet-open .wrap { display: none; }
         '<span class="side"><span class="pill">' + pl + '</span></span></button>';
     }
     return '<button class="appt s-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
-      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (a.status !== 'cancelado' && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + '</small></span>' +
+      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (a.status !== 'cancelado' && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (function () { var q = a.tipo === 'pessoal' ? null : findPat(a.paciente), l = q && aoPaciente(a.dia, a.hora, q); return l && l.nota ? ' · paciente: ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : ''; })() + '</small></span>' +
       '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
       ((a.status === 'agendado' || a.status === 'confirmado') && waSessao(a) ? '<b class="wa" data-wa="' + esc(a.id) + '">' + (serieDe(a).ultima ? 'Confirmar + novo ciclo' : 'Pedir confirmação') + '</b>' : '') +
       '<span class="val num">' + money(a.valor) + (a.pago ? ' · <span class="paid">pago</span>' : '') + '</span></span></button>';
@@ -1503,7 +1536,7 @@ body.sheet-open .wrap { display: none; }
     $('p-cpf2').value = fmtCpf(a.cpf2); $('p-email2').value = a.email2 || '';
     $('p-rel').value = a.rel || ''; $('p-desde').value = a.desde || ''; $('p-filhos').value = a.filhos || '';
     $('p-nome').dataset.auto = '0';
-    $('p-mod').value = a.mod || 'Presencial';
+    $('p-mod').value = a.mod || 'Presencial'; $('p-fuso').value = a.fuso || 'manaus';
     $('p-rn').value = a.rn || ''; $('p-rp').value = a.rp || ''; $('p-rt').value = a.rt || '';
     $('p-obs').value = a.obs || '';
     $('p-del').hidden = !p; $('p-sched').hidden = !p;
@@ -1552,7 +1585,7 @@ body.sheet-open .wrap { display: none; }
       cpf2: casal ? $('p-cpf2').value.replace(/\D/g, '') : '', email2: casal ? $('p-email2').value.trim() : '',
       rel: casal ? $('p-rel').value : '', desde: casal ? $('p-desde').value.trim() : '', filhos: casal ? $('p-filhos').value.trim() : '',
       id: editingP ? editingP.id : null,
-      nome: nome, nasc: $('p-nasc').value, tel: $('p-tel').value.trim(), cpf: $('p-cpf').value.replace(/\D/g, ''), rc: $('p-rc').value.replace(/\D/g, ''), email: $('p-email').value.trim(), mod: $('p-mod').value,
+      nome: nome, nasc: $('p-nasc').value, tel: $('p-tel').value.trim(), cpf: $('p-cpf').value.replace(/\D/g, ''), rc: $('p-rc').value.replace(/\D/g, ''), email: $('p-email').value.trim(), mod: $('p-mod').value, fuso: $('p-fuso').value,
       rn: $('p-rn').value.trim(), rp: $('p-rp').value.trim(), rt: $('p-rt').value.trim(), obs: $('p-obs').value.trim(),
       criado: editingP ? editingP.criado : ymd(new Date()),
       prot: readProt(),
@@ -1735,7 +1768,7 @@ body.sheet-open .wrap { display: none; }
   function curMap() {
     var m = {}; COLS.forEach(function (c) { m[c] = {}; });
     ['agenda', 'pacientes', 'evolucoes', 'tarefas'].forEach(function (c) { arrOf(c).forEach(function (r) { if (r && r.id) m[c][r.id] = r; }); });
-    m.config.servicos = { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA };
+    m.config.servicos = { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA };
     return m;
   }
   function loadBase() {
@@ -1756,11 +1789,12 @@ body.sheet-open .wrap { display: none; }
     if (it.c === 'config') {
       if (it.d) return;
       var o = null; try { o = JSON.parse(it.j); } catch (e) {}
+      if (o && typeof o.politica === 'string' && o.politica) { POLITICA = o.politica; try { localStorage.setItem(LSPOL, POLITICA); } catch (e) {} }
       if (o && typeof o.ficha === 'string' && /^https?:\/\//i.test(o.ficha)) { FICHA = o.ficha; try { localStorage.setItem(LSFICHA, FICHA); } catch (e) {} paintFicha(); }
       if (o && typeof o.pix === 'string' && o.pix) { PIX = o.pix; try { localStorage.setItem(LSPIX, PIX); } catch (e) {} paintPix(); }
       if (o && Array.isArray(o.lista) && o.lista.length) {
         SERVICES = o.lista; try { localStorage.setItem(LSS, JSON.stringify(SERVICES)); } catch (e) {}
-        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA }), u: it.u };
+        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA }), u: it.u };
       }
       return;
     }
@@ -1865,6 +1899,7 @@ body.sheet-open .wrap { display: none; }
     if (e.key !== 'Escape') return;
     if (!$('poverlay').hidden) closeP();
     if (!$('ioverlay').hidden) closeI();
+    if (!$('gov').hidden) $('gov').hidden = true;
     if (!$('soverlay').hidden) closeS();
   });
 
@@ -2112,6 +2147,135 @@ body.sheet-open .wrap { display: none; }
     cremove(C.tasks, d.getAttribute('data-del')).then(function () { toast('Tarefa excluída'); });
   });
 
+  /* ---------- imagem das sessões para enviar ao paciente ---------- */
+  var LSPOL = 'agenda-barbara-serra-politica-v1';
+  var POLITICA_PADRAO = 'Política de remarcação: até 2 faltas por sessão. Não é feita reposição de remarcação.';
+  var POLITICA = POLITICA_PADRAO;
+  try { POLITICA = localStorage.getItem(LSPOL) || POLITICA; } catch (e) {}
+  var gBlob = null, gNome = '', gTimer = null;
+  function cicloImagem(nome) {
+    var ch = [], hoje = ymd(new Date());
+    ciclosDe(sessOfName(nome)).chains.forEach(function (cadeia) {   // pacotes seguidos (séries diferentes) viram ciclos separados
+      var subs = [];
+      cadeia.forEach(function (a) { var u = subs[subs.length - 1]; if (u && (u[u.length - 1].serie || '') === (a.serie || '')) u.push(a); else subs.push([a]); });
+      ch = ch.concat(subs);
+    });
+    if (!ch.length) return [];
+    for (var i = 0; i < ch.length; i++) if (ch[i].some(function (a) { return a.dia >= hoje && a.status !== 'realizado' && a.status !== 'faltou'; })) return ch[i];
+    return ch[ch.length - 1];
+  }
+  function quebra(ctx, texto, larg) {
+    var pal = String(texto || '').split(/\s+/), lin = [], cur = '';
+    pal.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t).width > larg) { lin.push(cur); cur = w; } else cur = t; });
+    if (cur) lin.push(cur);
+    return lin;
+  }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function desenhaImagem(nome, ciclo, politica) {
+    var W = 1080, PAD = 64, IW = W - PAD * 2, DISP = '"Cormorant Garamond", "Iowan Old Style", Georgia, serif', SANS = '"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif';
+    var c0 = document.createElement('canvas'), m = c0.getContext('2d');
+    var sess = ciclo.slice(0, 12), n = ciclo.length, pac = findPat(nome);
+    var tipo = String(sess[0].snome || svcName(sess[0].servico)), valor = ciclo.reduce(function (t, a) { return t + (+a.valor || 0); }, 0);
+    var pago = ciclo.some(function (a) { return a.pago; }), pacote = n > 1 || ehPacote(sess[0]);
+    var linhasInfo = [];
+    if (valor > 0) linhasInfo.push([pacote ? 'Valor do pacote' : 'Valor da sessão', money(valor)]);
+    linhasInfo.push(pago ? ['Pagamento', 'Confirmado ✓'] : (valor > 0 ? ['Chave Pix', PIX] : null));
+    linhasInfo = linhasInfo.filter(Boolean);
+    m.font = '500 27px ' + SANS;
+    var pol = quebra(m, politica, IW - 80), aviso = quebra(m, 'Para remarcar ou avisar uma ausência, fale comigo com antecedência pelo WhatsApp.', IW - 80);
+    var yTop = 470, rowH = 112, gap = 16;
+    var hRows = sess.length * (rowH + gap);
+    var hInfo = linhasInfo.length ? 40 + linhasInfo.length * 58 : 0;
+    var hPol = 44 + 40 + aviso.length * 38 + 14 + pol.length * 38 + 30;
+    var H = yTop + hRows + 30 + hInfo + (hInfo ? 28 : 0) + hPol + 30 + 150;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fbf0ec'); g.addColorStop(1, '#f4dcd7'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(201,118,122,.10)'; x.beginPath(); x.arc(W - 40, 40, 330, 0, 7); x.fill();
+    x.fillStyle = 'rgba(138,47,69,.05)'; x.beginPath(); x.arc(0, H - 80, 300, 0, 7); x.fill();
+    var logo = document.querySelector('header.head img');
+    if (logo && logo.naturalWidth) { var lw = 250, lh = lw * logo.naturalHeight / logo.naturalWidth; x.drawImage(logo, (W - lw) / 2, 44, lw, lh); }
+    x.textAlign = 'center'; x.fillStyle = '#8a2f45'; x.font = '700 76px ' + DISP; x.fillText('Seu atendimento', W / 2, 340);
+    x.fillStyle = '#2b2325'; x.font = '600 42px ' + SANS; x.fillText(nome, W / 2, 394, IW);
+    x.fillStyle = '#7d6d70'; x.font = '500 28px ' + SANS; x.fillText(tipo + (n > 1 ? ' · ' + n + ' sessões' : ''), W / 2, 436, IW);
+    var y = yTop;
+    sess.forEach(function (a, i) {
+      x.fillStyle = '#fff8f6'; rr(x, PAD, y, IW, rowH, 26); x.fill(); x.strokeStyle = '#e7cfcb'; x.lineWidth = 2; x.stroke();
+      x.fillStyle = a.status === 'realizado' ? '#4f7f63' : '#8a2f45'; x.beginPath(); x.arc(PAD + 58, y + rowH / 2, 32, 0, 7); x.fill();
+      x.fillStyle = '#fff8f6'; x.font = '700 32px ' + SANS; x.textAlign = 'center'; x.fillText(String(i + 1), PAD + 58, y + rowH / 2 + 11);
+      var lp = aoPaciente(a.dia, a.hora, pac);
+      var wd = parse(lp.dia).toLocaleDateString('pt-BR', { weekday: 'long' }); wd = wd.charAt(0).toUpperCase() + wd.slice(1);
+      x.textAlign = 'left'; x.fillStyle = '#2b2325'; x.font = '600 35px ' + SANS; x.fillText(wd + ', ' + fmtBr(lp.dia), PAD + 118, y + 52, IW - 300);
+      x.fillStyle = '#7d6d70'; x.font = '500 29px ' + SANS; x.fillText(lp.hora + (lp.nota ? ' (' + lp.nota + ')' : '') + (a.modalidade ? ' · ' + a.modalidade : ''), PAD + 118, y + 90, IW - 300);
+      if (a.status === 'realizado') { x.textAlign = 'right'; x.fillStyle = '#4f7f63'; x.font = '600 26px ' + SANS; x.fillText('Realizada ✓', PAD + IW - 30, y + rowH / 2 + 9); }
+      y += rowH + gap;
+    });
+    y += 14;
+    if (linhasInfo.length) {
+      var hb = 40 + linhasInfo.length * 58;
+      x.fillStyle = '#f6e3df'; rr(x, PAD, y, IW, hb, 26); x.fill();
+      linhasInfo.forEach(function (r, i) {
+        var yy = y + 52 + i * 58;
+        x.textAlign = 'left'; x.fillStyle = '#7d6d70'; x.font = '500 28px ' + SANS; x.fillText(r[0], PAD + 40, yy);
+        x.textAlign = 'right'; x.fillStyle = '#8a2f45'; x.font = '700 ' + (r[0] === 'Chave Pix' ? 34 : 38) + 'px ' + SANS; x.fillText(r[1], PAD + IW - 40, yy, IW - 320);
+      });
+      y += hb + 28;
+    }
+    x.fillStyle = '#fff8f6'; rr(x, PAD, y, IW, hPol, 26); x.fill(); x.strokeStyle = '#e7cfcb'; x.lineWidth = 2; x.stroke();
+    x.textAlign = 'left'; x.fillStyle = '#8a2f45'; x.font = '700 34px ' + DISP; x.fillText('Remarcações', PAD + 40, y + 56);
+    x.fillStyle = '#2b2325'; x.font = '500 27px ' + SANS;
+    var yy = y + 104; aviso.forEach(function (l) { x.fillText(l, PAD + 40, yy); yy += 38; });
+    yy += 14; x.fillStyle = '#7d6d70'; pol.forEach(function (l) { x.fillText(l, PAD + 40, yy); yy += 38; });
+    y += hPol + 30;
+    x.strokeStyle = '#e7cfcb'; x.lineWidth = 2; x.beginPath(); x.moveTo(W / 2 - 80, y + 10); x.lineTo(W / 2 + 80, y + 10); x.stroke();
+    x.textAlign = 'center'; x.fillStyle = '#8a2f45'; x.font = '700 34px ' + DISP; x.fillText('Psi Bárbara Serra Oliveira', W / 2, y + 62);
+    x.fillStyle = '#7d6d70'; x.font = '500 24px ' + SANS; x.fillText('Psicóloga clínica · CRP 20/13.134 · Manaus – AM', W / 2, y + 100);
+    return cv;
+  }
+  function atualizaImagem() {
+    var nome = gNome, ciclo = cicloImagem(nome);
+    if (!ciclo.length) { $('g-err').textContent = 'Este paciente ainda não tem sessões agendadas.'; $('g-err').hidden = false; $('g-prev').removeAttribute('src'); gBlob = null; return; }
+    $('g-err').hidden = true;
+    var cv = desenhaImagem(nome, ciclo, $('g-pol').value.trim() || POLITICA_PADRAO);
+    $('g-prev').src = cv.toDataURL('image/png');
+    cv.toBlob(function (b) { gBlob = b; }, 'image/png');
+  }
+  function abrirImagem() {
+    var nome = curName();
+    if (!nome) { toast('Informe o nome do paciente.'); return; }
+    gNome = nome; gBlob = null; $('g-pol').value = POLITICA; $('gov').hidden = false;
+    var ok = function () { atualizaImagem(); };
+    try { Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('600 30px "Hanken Grotesk"')]).then(ok, ok); } catch (e) { ok(); }
+  }
+  $('p-img').addEventListener('click', abrirImagem);
+  $('g-close').addEventListener('click', function () { $('gov').hidden = true; });
+  $('gov').addEventListener('click', function (e) { if (e.target === $('gov')) $('gov').hidden = true; });
+  $('g-pol').addEventListener('input', function () {
+    POLITICA = $('g-pol').value.trim() || POLITICA_PADRAO;
+    try { localStorage.setItem(LSPOL, POLITICA); } catch (e) {}
+    clearTimeout(gTimer); gTimer = setTimeout(function () { atualizaImagem(); touched(); }, 350);
+  });
+  function nomeArquivoImg() { return 'sessoes-' + gNome.split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '') + '-' + ymd(new Date()) + '.png'; }
+  function baixaBlob(b, nome) {
+    var url = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  }
+  $('g-dl').addEventListener('click', function () {
+    if (!gBlob) { toast('A imagem ainda está sendo preparada.'); return; }
+    baixaBlob(gBlob, nomeArquivoImg()); toast('Imagem salva no aparelho');
+  });
+  $('g-share').addEventListener('click', async function () {
+    if (!gBlob) { toast('A imagem ainda está sendo preparada.'); return; }
+    var nome = nomeArquivoImg(), file = null;
+    try { file = new File([gBlob], nome, { type: 'image/png' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Suas sessões · Psi Bárbara Serra' }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    baixaBlob(gBlob, nome); toast('Imagem salva. Anexe no WhatsApp do paciente.');
+  });
+
   /* ---------- cópia de segurança ---------- */
   function lastBackup() { try { return localStorage.getItem(LSB) || ''; } catch (e) { return ''; } }
   async function shareOrDownload(name, text) {
@@ -2231,7 +2395,7 @@ body.sheet-open .wrap { display: none; }
     clearTimeout(showErr.h); showErr.h = setTimeout(function () { b.hidden = true; }, 12000);
   }
   window.addEventListener('error', function (e) { showErr('Erro na página: ' + (e && e.message)); });
-  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay'].map(function (id) { return $(id); });
+  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov'].map(function (id) { return $(id); });
   var savedY = 0;
   var mo = new MutationObserver(function () {
     var openEl = sheets.filter(function (o) { return !o.hidden; })[0];
