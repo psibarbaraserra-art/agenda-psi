@@ -146,6 +146,9 @@ button { cursor: pointer; }
 .appt .who small { color: var(--muted); font-size: 12.5px; }
 .appt .side { display: grid; justify-items: end; gap: 3px; }
 .appt .val { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.appt.s-remarcado { border-left-color: var(--line); opacity: .7; }
+.appt.s-remarcado .who b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.hrow.s-remarcado { opacity: .75; }
 .remk { color: var(--wine); font-weight: 600; font-size: 12px; }
 .pill { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .appt.s-confirmado { border-left-color: var(--ok); }
@@ -761,10 +764,10 @@ body.sheet-open .wrap { display: none; }
       <label for="f-dia">Data<input id="f-dia" type="date" required></label>
       <label for="f-hora"><span id="lbl-h">Horário</span><input id="f-hora" type="time" step="300" required></label>
     </div>
-    <div id="grp-hp" hidden>
+    <div id="grp-hp" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <label for="f-fuso">Fuso do paciente<select id="f-fuso"></select></label>
       <label for="f-hora-p" id="wrap-hp"><span id="lbl-hp">Horário do paciente</span><input id="f-hora-p" type="time" step="300"></label>
-      <div class="hint">Na agenda aparece sempre o seu horário (Manaus). Digite em qualquer um dos dois campos: o outro se ajusta sozinho.</div>
+      <div class="hint" style="grid-column:1/-1">A agenda mostra o seu horário (Manaus). Digite em qualquer campo: o outro se ajusta.</div>
     </div>
     <label class="check" id="grp-allhora" for="f-allhora" hidden><input id="f-allhora" type="checkbox"> <span id="lbl-allhora"></span></label>
     <div class="pane" id="grp-rep">
@@ -848,7 +851,8 @@ body.sheet-open .wrap { display: none; }
       tec: ['Escuta ativa e acolhimento', 'Foco no aqui e agora', 'Mindfulness'],
       metas: ['Ampliar o autoconhecimento e a autoaceitação', 'Identificar necessidades e valores pessoais'] }
   ];
-  var STATUS = { agendado: 'Agendado', confirmado: 'Confirmado', realizado: 'Realizado', faltou: 'Faltou', cancelado: 'Cancelado' };
+  var STATUS = { agendado: 'Agendado', confirmado: 'Confirmado', realizado: 'Realizado', faltou: 'Faltou', cancelado: 'Cancelado', remarcado: 'Remarcada' };
+  function inat(x) { return !!x && (x.status === 'cancelado' || x.status === 'remarcado'); }
   var WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
   var LS = 'agenda-barbara-serra-v1';
@@ -1093,7 +1097,7 @@ body.sheet-open .wrap { display: none; }
   function serieDe(a) {
     var key = String(a.paciente || '').trim().toLowerCase();
     var mesmos = appts.filter(function (x) {
-      return x.tipo !== 'pessoal' && x.status !== 'cancelado' && String(x.paciente || '').trim().toLowerCase() === key && x.servico === a.servico;
+      return x.tipo !== 'pessoal' && !inat(x) && String(x.paciente || '').trim().toLowerCase() === key && x.servico === a.servico;
     });
     var dias = {}; mesmos.forEach(function (x) { dias[x.dia] = true; });
     var ini = a.dia, fim = a.dia;
@@ -1195,10 +1199,10 @@ body.sheet-open .wrap { display: none; }
     var today = ymd(new Date());
     var ws = weekStart(sel), days = [];
     for (var i = 0; i < 7; i++) days.push(addDays(ws, i));
-    var wk = appts.filter(function (a) { return days.indexOf(a.dia) > -1 && a.status !== 'cancelado' && a.tipo !== 'pessoal'; });
+    var wk = appts.filter(function (a) { return days.indexOf(a.dia) > -1 && !inat(a) && a.tipo !== 'pessoal'; });
     var prev = wk.reduce(function (s, a) { return s + (+a.valor || 0); }, 0);
     var rec = wk.filter(function (a) { return a.pago; }).reduce(function (s, a) { return s + (+a.valor || 0); }, 0);
-    var hj = appts.filter(function (a) { return a.dia === today && a.status !== 'cancelado'; });
+    var hj = appts.filter(function (a) { return a.dia === today && !inat(a); });
     var hoje = hj.length;
     var hs = hj.filter(function (a) { return a.tipo !== 'pessoal'; }).length;
     var hc = hoje - hs;
@@ -1215,7 +1219,7 @@ body.sheet-open .wrap { display: none; }
     var fm = function (d, y) { return d.toLocaleDateString('pt-BR', y ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }).replace(/\./g, ''); };
     $('weeklabel').textContent = fm(a, false) + ' – ' + fm(b, true);
     for (var i = 0; i < 7; i++) {
-      var d = addDays(ws, i), n = byDay(d).filter(function (x) { return x.status !== 'cancelado'; }).length, dots = '';
+      var d = addDays(ws, i), n = byDay(d).filter(function (x) { return !inat(x); }).length, dots = '';
       for (var k = 0; k < Math.min(n, 4); k++) dots += '<u></u>';
       var dt = parse(d);
       html += '<button class="day' + (d === sel ? ' sel' : '') + (d === today ? ' today' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' +
@@ -1235,17 +1239,17 @@ body.sheet-open .wrap { display: none; }
         '<span class="side"><span class="pill">' + pl + '</span></span></button>';
     }
     return '<button class="appt s-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
-      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (a.status !== 'cancelado' && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · ↻ remarcada (era ' + esc(dCurta(a.remarcadoDe)) + ')' : '') + (function () { var q = a.tipo === 'pessoal' ? null : (findPat(a.paciente) || {}), l = q && aoPaciente(a.dia, a.hora, fz(a, q)); return l && l.nota ? ' · paciente: ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : ''; })() + '</small></span>' +
+      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (!inat(a) && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · ↻ remarcada (era ' + esc(dCurta(a.remarcadoDe)) + ')' : '') + (a.status === 'remarcado' ? ' · ↻ remarcada para ' + esc(fmtBr(a.remarcadoPara || a.dia).slice(0, 5)) + ' às ' + esc(a.remarcadoParaHora || a.hora) : '') + '</small></span>' +
       '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
       ((a.status === 'agendado' || a.status === 'confirmado') && waSessao(a) ? '<b class="wa" data-wa="' + esc(a.id) + '">' + (serieDe(a).ultima ? 'Confirmar + novo ciclo' : 'Pedir confirmação') + '</b>' : '') +
-      '<span class="val num">' + money(a.valor) + (a.pago ? ' · <span class="paid">pago</span>' : '') + '</span></span></button>';
+      '<span class="val num">' + (a.status === 'remarcado' ? '' : money(a.valor)) + (a.pago ? ' · <span class="paid">pago</span>' : '') + '</span></span></button>';
   }
 
   function renderDay() {
     var dt = parse(sel);
     $('dayttl').textContent = dt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     var list = byDay(sel);
-    var active = list.filter(function (x) { return x.status !== 'cancelado'; }).length;
+    var active = list.filter(function (x) { return !inat(x); }).length;
     var sm = sel.slice(5);
     var bds = [];
     pats.forEach(function (p) { pessoas(p).forEach(function (q) { if (q.nasc && q.nasc.slice(5) === sm) bds.push(firstName(q.nome)); }); });
@@ -1320,7 +1324,7 @@ body.sheet-open .wrap { display: none; }
   $('f-dia').addEventListener('change', repHint);
   function conflict() {
     var d = $('f-dia').value, h = $('f-hora').value, w = $('f-warn');
-    var c = appts.filter(function (a) { return a.dia === d && a.hora === h && a.status !== 'cancelado' && (!editing || a.id !== editing.id); })[0];
+    var c = appts.filter(function (a) { return a.dia === d && a.hora === h && !inat(a) && (!editing || a.id !== editing.id); })[0];
     if (c) { w.textContent = 'Já existe um item às ' + h + ' neste dia: ' + (c.paciente || c.titulo) + '.'; w.hidden = false; } else { w.hidden = true; }
   }
   var remarcando = false;
@@ -1373,7 +1377,7 @@ body.sheet-open .wrap { display: none; }
   function fusoForm() { return tipo === 'pessoal' ? FUSOS.manaus : (FUSOS[$('f-fuso').value] || FUSOS.manaus); }
   function cadeiaRestante(a) {
     var key = String(a.paciente || '').trim().toLowerCase();
-    var mesmos = appts.filter(function (x) { return x.tipo !== 'pessoal' && x.status !== 'cancelado' && String(x.paciente || '').trim().toLowerCase() === key && x.servico === a.servico; });
+    var mesmos = appts.filter(function (x) { return x.tipo !== 'pessoal' && !inat(x) && String(x.paciente || '').trim().toLowerCase() === key && x.servico === a.servico; });
     var dias = {}; mesmos.forEach(function (x) { dias[x.dia] = true; });
     var fim = a.dia; while (dias[addDays(fim, 7)]) fim = addDays(fim, 7);
     return mesmos.filter(function (x) {
@@ -1460,9 +1464,11 @@ body.sheet-open .wrap { display: none; }
       status: $('f-status').value,
       obs: $('f-obs').value.trim()
     });
+    var origRem = null;
     if (remarcando && editing && (a.dia !== editing.dia || a.hora !== editing.hora)) {
-      a.remarcadoDe = editing.remarcadoDe || editing.dia; a.remarcadoHora = editing.remarcadoHora || editing.hora;
-      if (a.status === 'confirmado') a.status = 'agendado';
+      a.id = null; a.remarcadoDe = editing.remarcadoDe || editing.dia; a.remarcadoHora = editing.remarcadoHora || editing.hora;
+      a.status = 'agendado'; a.pago = !!editing.pago; a.pagoEm = editing.pagoEm || ''; a.valor = editing.valor;
+      origRem = Object.assign({}, editing, { status: 'remarcado', valor: 0, pago: false, pagoEm: '', remarcadoPara: a.dia, remarcadoParaHora: a.hora });
     }
     if (pes) {
       a.titulo = tit; a.cat = $('f-cat').value; a.fim = $('f-fim').value; a.local = $('f-local').value.trim();
@@ -1493,11 +1499,11 @@ body.sheet-open .wrap { display: none; }
       }, function () { toast('Não foi possível salvar. Tente de novo.'); });
       return;
     }
-    save(a).then(function () {
+    (origRem ? save(origRem) : Promise.resolve()).then(function () { return save(a); }).then(function () {
       if (mudouFuso.length) mudouFuso.forEach(function (x) { save(Object.assign({}, x, { fuso: a.fuso })); });
       return outras.length ? Promise.all(outras.map(function (x) { return save(Object.assign({}, x, { hora: a.hora, fuso: a.fuso })); })) : null;
     }).then(function () {
-      sel = a.dia; closeForm(); render(); toast(outras.length ? 'Agendamento salvo · horário aplicado a mais ' + outras.length + (outras.length === 1 ? ' sessão' : ' sessões') : 'Agendamento salvo');
+      sel = origRem ? origRem.dia : a.dia; closeForm(); render(); toast(origRem ? 'Sessão remarcada para ' + fmtBr(a.dia).slice(0, 5) + ' às ' + a.hora : outras.length ? 'Agendamento salvo · horário aplicado a mais ' + outras.length + (outras.length === 1 ? ' sessão' : ' sessões') : 'Agendamento salvo');
     }, function () { toast('Não foi possível salvar. Tente de novo.'); });
   });
 
@@ -2081,7 +2087,7 @@ body.sheet-open .wrap { display: none; }
     if (!nm) { $('p-sum').textContent = ''; return; }
     var mine = appts.filter(function (a) { return a.tipo !== 'pessoal' && String(a.paciente || '').trim().toLowerCase() === nm; });
     var feitas = mine.filter(function (a) { return a.status === 'realizado'; }).length;
-    var prox = mine.filter(function (a) { return a.status !== 'cancelado' && a.status !== 'realizado' && a.dia >= now; })
+    var prox = mine.filter(function (a) { return !inat(a) && a.status !== 'realizado' && a.dia >= now; })
       .sort(function (a, b) { return (a.dia + a.hora).localeCompare(b.dia + b.hora); })[0];
     var tot = (editingP && editingP.prot && editingP.prot.total) || 0;
     $('p-sum').innerHTML = '<span>Sessões realizadas: <b class="num">' + feitas + (tot ? ' de ' + tot : '') + '</b></span>' +
@@ -2167,7 +2173,7 @@ body.sheet-open .wrap { display: none; }
       (done.length ? '<div class="hint" style="margin:14px 0 4px">Concluídas</div>' + done.slice(0, 8).map(row).join('') : '');
 
     var end = addDays(today, 14);
-    var ev = appts.filter(function (a) { return a.tipo === 'pessoal' && a.status !== 'cancelado' && a.dia >= today && a.dia <= end; })
+    var ev = appts.filter(function (a) { return a.tipo === 'pessoal' && !inat(a) && a.dia >= today && a.dia <= end; })
       .sort(function (a, b) { return (a.dia + a.hora).localeCompare(b.dia + b.hora); });
     var html = '', last = '';
     ev.forEach(function (a) {
@@ -2503,9 +2509,9 @@ body.sheet-open .wrap { display: none; }
 
   /* ciclos: sessões semanais seguidas do mesmo serviço formam um ciclo (ex.: 1 de 4) */
   function ciclosDe(list) {
-    var chains = [], cancel = list.filter(function (a) { return a.status === 'cancelado'; });
+    var chains = [], cancel = list.filter(function (a) { return inat(a); });
     var orig = function (x) { return x.remarcadoDe || x.dia; };
-    list.filter(function (a) { return a.status !== 'cancelado'; }).sort(function (x, y) { return orig(x) < orig(y) ? -1 : orig(x) > orig(y) ? 1 : 0; }).forEach(function (a) {
+    list.filter(function (a) { return !inat(a); }).sort(function (x, y) { return orig(x) < orig(y) ? -1 : orig(x) > orig(y) ? 1 : 0; }).forEach(function (a) {
       var last = chains.length ? chains[chains.length - 1] : null, prev = last && last[last.length - 1];
       if (prev && prev.servico === a.servico && addDays(orig(prev), 7) === orig(a)) last.push(a); else chains.push([a]);
     });
@@ -2521,11 +2527,11 @@ body.sheet-open .wrap { display: none; }
               '<button type="button" class="hb" data-act="faltou" data-id="' + esc(a.id) + '">Faltou</button>' +
               '<button type="button" class="hb" data-rem="' + esc(a.id) + '">Remarcar</button>';
       var wa = waSessao(a); if (wa) btns += '<a class="hb" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>';
-    } else btns += '<button type="button" class="hb" data-act="agendado" data-id="' + esc(a.id) + '">Reabrir</button>';
+    } else if (st !== 'remarcado') btns += '<button type="button" class="hb" data-act="agendado" data-id="' + esc(a.id) + '">Reabrir</button>';
     btns += '<button type="button" class="hb" data-open="' + esc(a.id) + '">Editar</button>';
     return '<div class="hrow s-' + esc(st) + '"><div class="hmain"><b class="num">' + (n ? n + '. ' : '') + 'Sessão ' + esc(dCurta(a.dia)) + '</b>' +
       '<span class="pill">' + esc(STATUS[st] || st) + '</span></div>' +
-      (a.remarcadoDe ? '<small class="remk">↻ Remarcada · era ' + esc(dCurta(a.remarcadoDe) + ' às ' + (a.remarcadoHora || a.hora)) + '</small>' : '') +
+      (st === 'remarcado' ? '<small class="remk">↻ Remarcada para ' + esc(dCurta(a.remarcadoPara || a.dia) + ' às ' + (a.remarcadoParaHora || a.hora)) + '</small>' : a.remarcadoDe ? '<small class="remk">↻ Remarcada · era ' + esc(dCurta(a.remarcadoDe) + ' às ' + (a.remarcadoHora || a.hora)) + '</small>' : '') +
       '<small class="num">' + esc(wd + ' · ' + a.hora + ' (Manaus)' + (function () { var l = aoPaciente(a.dia, a.hora, fz(a, { fuso: $('p-fuso').value })); return l.nota ? ' · paciente: ' + l.hora + (l.dia !== a.dia ? ' (' + dCurta(l.dia).slice(0, 5) + ')' : '') + ' (' + l.nota + ')' : ''; })() + ' · ' + (a.snome || svcName(a.servico)) + ' · ' + (a.modalidade || 'Presencial') + (evDays.indexOf(a.dia) > -1 ? ' · evolução registrada' : '')) + '</small>' +
       '<div class="hbtns">' + btns + '</div></div>';
   }
@@ -2533,7 +2539,7 @@ body.sheet-open .wrap { display: none; }
     var list = sessOfName(curName());
     var c = function (s) { return list.filter(function (a) { return a.status === s; }).length; };
     $('h-sum').innerHTML = '<span>Realizadas: <b class="num">' + c('realizado') + '</b></span><span>Faltas: <b class="num">' + c('faltou') + '</b></span>' +
-      '<span>Canceladas: <b class="num">' + c('cancelado') + '</b></span><span>Registros: <b class="num">' + list.length + '</b></span>';
+      '<span>Canceladas: <b class="num">' + c('cancelado') + '</b></span><span>Remarcadas: <b class="num">' + c('remarcado') + '</b></span><span>Registros: <b class="num">' + list.length + '</b></span>';
     var evDays = editingP && editingP.id ? evOf(editingP.id).map(function (e) { return e.dia; }) : [];
     var cc = ciclosDe(list), html = '';
     var singles = cc.chains.filter(function (x) { return x.length === 1; }).map(function (x) { return x[0]; });
@@ -2545,7 +2551,7 @@ body.sheet-open .wrap { display: none; }
         '<div class="hbar" aria-hidden="true"><i style="width:' + Math.round(feitas / ch.length * 100) + '%"></i></div>' +
         ch.map(function (a, n) { return hrow(a, n + 1, evDays); }).join('') + '</div>';
     });
-    if (cc.cancel.length) html += '<div class="hgrp"><h4>Canceladas</h4>' + cc.cancel.map(function (a) { return hrow(a, 0, evDays); }).join('') + '</div>';
+    if (cc.cancel.length) html += '<div class="hgrp"><h4>Canceladas e remarcadas</h4>' + cc.cancel.map(function (a) { return hrow(a, 0, evDays); }).join('') + '</div>';
     $('h-list').innerHTML = html || '<div class="note">Nenhuma sessão encontrada para este nome na agenda.</div>';
   }
   $('h-list').addEventListener('click', function (e) {
@@ -2579,7 +2585,7 @@ body.sheet-open .wrap { display: none; }
       .then(function () { toast('Pagamento registrado'); }, function () { toast('Não foi possível registrar o pagamento.'); });
   }
   function renderPFin() {
-    var list = sessOfName(curName()).filter(function (a) { return a.status !== 'cancelado'; });
+    var list = sessOfName(curName()).filter(function (a) { return !inat(a); });
     var rec = 0, pen = 0;
     list.forEach(function (a) { var v = +a.valor || 0; if (a.pago) rec += v; else pen += v; });
     $('pf-kpis').innerHTML =
@@ -2692,7 +2698,7 @@ body.sheet-open .wrap { display: none; }
   function shiftMonth(m, n) { var p = m.split('-'); var d = new Date(+p[0], +p[1] - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
   function renderFin() {
     $('finlabel').textContent = monthLabel(finMonth);
-    var all = appts.filter(function (a) { return a.tipo !== 'pessoal' && a.status !== 'cancelado' && String(a.dia).slice(0, 7) === finMonth; })
+    var all = appts.filter(function (a) { return a.tipo !== 'pessoal' && !inat(a) && String(a.dia).slice(0, 7) === finMonth; })
       .sort(function (a, b) { return (a.dia + a.hora).localeCompare(b.dia + b.hora); });
     var rec = 0, pen = 0;
     all.forEach(function (a) { var v = +a.valor || 0; if (a.pago) rec += v; else pen += v; });
