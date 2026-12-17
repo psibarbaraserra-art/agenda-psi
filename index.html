@@ -183,6 +183,8 @@ button { cursor: pointer; }
 .tab:hover { background: var(--surface-2); }
 .tab[aria-selected="true"] { background: var(--wine); border-color: var(--wine); color: var(--on-wine); }
 .banner { background: var(--surface); border: 1px solid var(--rose); border-radius: 14px; padding: 10px 14px; display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
+#f-remnote { display: block; font-size: 13px; }
+#f-remnote b { font: 700 13px/1.3 inherit; font-family: inherit; color: var(--wine); margin: 0; }
 .banner b { font: 600 19px/1.1 var(--font-display); color: var(--wine); margin-right: 4px; }
 .chip { background: var(--surface-2); border-radius: 999px; padding: 3px 11px; font-size: 13px; white-space: nowrap; }
 .chip.hoje { background: var(--wine); color: var(--on-wine); font-weight: 600; }
@@ -764,6 +766,7 @@ body.sheet-open .wrap { display: none; }
       <label for="f-dia">Data<input id="f-dia" type="date" required></label>
       <label for="f-hora"><span id="lbl-h">Horário</span><input id="f-hora" type="time" step="300" required></label>
     </div>
+    <div id="f-remnote" class="banner" hidden style="margin:0 0 10px"></div>
     <div id="grp-hp" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <label for="f-fuso">Fuso do paciente<select id="f-fuso"></select></label>
       <label for="f-hora-p" id="wrap-hp"><span id="lbl-hp">Horário do paciente</span><input id="f-hora-p" type="time" step="300"></label>
@@ -1099,14 +1102,14 @@ body.sheet-open .wrap { display: none; }
     var mesmos = appts.filter(function (x) {
       return x.tipo !== 'pessoal' && !inat(x) && String(x.paciente || '').trim().toLowerCase() === key && x.servico === a.servico;
     });
-    var dias = {}; mesmos.forEach(function (x) { dias[x.dia] = true; });
-    var ini = a.dia, fim = a.dia;
+    var dias = {}; mesmos.forEach(function (x) { dias[x.remarcadoDe || x.dia] = true; });
+    var ao = a.remarcadoDe || a.dia, ini = ao, fim = ao;
     while (dias[addDays(ini, -7)]) ini = addDays(ini, -7);
     while (dias[addDays(fim, 7)]) fim = addDays(fim, 7);
     var n = 1, i = 1, d = ini;
     while (d < fim) { d = addDays(d, 7); n++; }
-    d = ini; while (d < a.dia) { d = addDays(d, 7); i++; }
-    return { n: n, i: i, ultima: n > 1 && a.dia === fim };
+    d = ini; while (d < ao) { d = addDays(d, 7); i++; }
+    return { n: n, i: i, ultima: n > 1 && ao === fim };
   }
   function waSessao(a, idx) {
     if (!a || a.tipo === 'pessoal') return '';
@@ -1239,7 +1242,7 @@ body.sheet-open .wrap { display: none; }
         '<span class="side"><span class="pill">' + pl + '</span></span></button>';
     }
     return '<button class="appt s-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
-      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (!inat(a) && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · ↻ remarcada (era ' + esc(dCurta(a.remarcadoDe)) + ')' : '') + (a.status === 'remarcado' ? ' · ↻ remarcada para ' + esc(fmtBr(a.remarcadoPara || a.dia).slice(0, 5)) + ' às ' + esc(a.remarcadoParaHora || a.hora) : '') + '</small></span>' +
+      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + (function () { var q = a.tipo === 'pessoal' ? null : (findPat(a.paciente) || {}), l = q && aoPaciente(a.dia, a.hora, fz(a, q)); return l && l.nota ? 'paciente ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : esc(a.hora); })() + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (!inat(a) && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · <b class="remk">↻ Sessão remarcada (era ' + esc(dCurta(a.remarcadoDe)) + (a.remarcadoHora ? ' às ' + esc(a.remarcadoHora) : '') + ')</b>' : '') + (a.status === 'remarcado' ? ' · <b class="remk">↻ Remarcada para ' + esc(fmtBr(a.remarcadoPara || a.dia).slice(0, 5)) + ' às ' + esc(a.remarcadoParaHora || a.hora) + '</b>' : '') + '</small></span>' +
       '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
       ((a.status === 'agendado' || a.status === 'confirmado') && waSessao(a) ? '<b class="wa" data-wa="' + esc(a.id) + '">' + (serieDe(a).ultima ? 'Confirmar + novo ciclo' : 'Pedir confirmação') + '</b>' : '') +
       '<span class="val num">' + (a.status === 'remarcado' ? '' : money(a.valor)) + (a.pago ? ' · <span class="paid">pago</span>' : '') + '</span></span></button>';
@@ -1367,6 +1370,13 @@ body.sheet-open .wrap { display: none; }
     if (!editing && t === 'sessao') applyFin(findPat(a.paciente));
     $('grp-rep').hidden = !!editing; $('f-rep').value = '1'; repHint();
     hint(); conflict();
+    (function () {
+      var n = $('f-remnote'), x = editing;
+      if (x && x.status === 'remarcado') { n.hidden = false; n.innerHTML = '<b>↻ Sessão remarcada</b> para ' + esc(fmtBr(x.remarcadoPara || x.dia)) + ' às ' + esc(x.remarcadoParaHora || x.hora) + '. Este dia fica só como registro.'; }
+      else if (x && x.remarcadoDe) { n.hidden = false; n.innerHTML = '<b>↻ Sessão remarcada</b> · marcada originalmente para ' + esc(fmtBr(x.remarcadoDe)) + ' às ' + esc(x.remarcadoHora || x.hora) + '.'; }
+      else if (remarcando) { n.hidden = false; n.innerHTML = '<b>Remarcar sessão</b>: escolha a nova data e o novo horário. A sessão original fica registrada como remarcada.'; }
+      else n.hidden = true;
+    })();
     $('f-fuso').value = a.fuso || (findPat(a.paciente) || {}).fuso || 'manaus';
     syncFusoForm(); $('grp-allhora').hidden = true; updateAllHora();
     $('overlay').hidden = false;
