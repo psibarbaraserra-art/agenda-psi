@@ -146,6 +146,7 @@ button { cursor: pointer; }
 .appt .who small { color: var(--muted); font-size: 12.5px; }
 .appt .side { display: grid; justify-items: end; gap: 3px; }
 .appt .val { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.remk { color: var(--wine); font-weight: 600; font-size: 12px; }
 .pill { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
 .appt.s-confirmado { border-left-color: var(--ok); }
 .appt.s-confirmado .pill { background: var(--ok-bg); color: var(--ok); }
@@ -1232,7 +1233,7 @@ body.sheet-open .wrap { display: none; }
         '<span class="side"><span class="pill">' + pl + '</span></span></button>';
     }
     return '<button class="appt s-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
-      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (a.status !== 'cancelado' && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (function () { var q = a.tipo === 'pessoal' ? null : findPat(a.paciente), l = q && aoPaciente(a.dia, a.hora, q); return l && l.nota ? ' · paciente: ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : ''; })() + '</small></span>' +
+      '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + esc(a.hora) + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (a.status !== 'cancelado' && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · ↻ remarcada (era ' + esc(dCurta(a.remarcadoDe)) + ')' : '') + (function () { var q = a.tipo === 'pessoal' ? null : findPat(a.paciente), l = q && aoPaciente(a.dia, a.hora, q); return l && l.nota ? ' · paciente: ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : ''; })() + '</small></span>' +
       '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
       ((a.status === 'agendado' || a.status === 'confirmado') && waSessao(a) ? '<b class="wa" data-wa="' + esc(a.id) + '">' + (serieDe(a).ultima ? 'Confirmar + novo ciclo' : 'Pedir confirmação') + '</b>' : '') +
       '<span class="val num">' + money(a.valor) + (a.pago ? ' · <span class="paid">pago</span>' : '') + '</span></span></button>';
@@ -1320,8 +1321,10 @@ body.sheet-open .wrap { display: none; }
     var c = appts.filter(function (a) { return a.dia === d && a.hora === h && a.status !== 'cancelado' && (!editing || a.id !== editing.id); })[0];
     if (c) { w.textContent = 'Já existe um item às ' + h + ' neste dia: ' + (c.paciente || c.titulo) + '.'; w.hidden = false; } else { w.hidden = true; }
   }
+  var remarcando = false;
   function openForm(opts) {
     editing = opts.appt || null;
+    remarcando = !!(opts.remarcar && editing);
     delArmed = false;
     var a = editing || { tipo: opts.tipo || 'sessao', paciente: opts.paciente || '', titulo: '', cat: 'Pessoal', fim: '', local: '',
       servico: 'individual', modalidade: opts.mod === 'Online' ? 'Online' : 'Presencial', dia: opts.dia || sel, hora: opts.hora || '09:00',
@@ -1329,7 +1332,7 @@ body.sheet-open .wrap { display: none; }
     var t = a.tipo === 'pessoal' ? 'pessoal' : 'sessao';
     setTipo(t);
     $('f-tipo').hidden = !!editing;
-    $('formttl').textContent = (editing ? 'Editar ' : 'Novo ') + (t === 'pessoal' ? 'compromisso' : 'agendamento');
+    $('formttl').textContent = remarcando ? 'Remarcar sessão' : (editing ? 'Editar ' : 'Novo ') + (t === 'pessoal' ? 'compromisso' : 'agendamento');
     $('f-paciente').value = a.paciente || '';
     $('f-titulo').value = a.titulo || '';
     $('f-cat').value = a.cat || 'Pessoal';
@@ -1360,7 +1363,7 @@ body.sheet-open .wrap { display: none; }
     hint(); conflict();
     syncFusoForm(); $('grp-allhora').hidden = true; updateAllHora();
     $('overlay').hidden = false;
-    setTimeout(function () { (t === 'pessoal' ? $('f-titulo') : $('f-paciente')).focus(); }, 30);
+    setTimeout(function () { (remarcando ? $('f-dia') : t === 'pessoal' ? $('f-titulo') : $('f-paciente')).focus(); }, 30);
   }
   /* horário do paciente (outro fuso) e aplicação do novo horário ao pacote */
   function somaH(h, d) { if (!h) return ''; var m = h.split(':'); return pad((((+m[0] + d) % 24) + 24) % 24) + ':' + (m[1] || '00'); }
@@ -1381,7 +1384,7 @@ body.sheet-open .wrap { display: none; }
   }
   function updateAllHora() {
     var box = $('grp-allhora'), was = !box.hidden, show = false, rest = [];
-    if (editing && tipo !== 'pessoal' && $('f-hora').value && $('f-hora').value !== editing.hora) { rest = cadeiaRestante(editing); show = rest.length > 0; }
+    if (editing && !remarcando && tipo !== 'pessoal' && $('f-hora').value && $('f-hora').value !== editing.hora) { rest = cadeiaRestante(editing); show = rest.length > 0; }
     box.hidden = !show;
     if (show) { $('lbl-allhora').textContent = 'Aplicar este horário também às próximas ' + rest.length + (rest.length === 1 ? ' sessão' : ' sessões') + ' do pacote'; if (!was) $('f-allhora').checked = true; }
   }
@@ -1443,14 +1446,18 @@ body.sheet-open .wrap { display: none; }
     var pes = tipo === 'pessoal';
     var nome = $('f-paciente').value.trim(), tit = $('f-titulo').value.trim();
     if (pes ? !tit : !nome) { (pes ? $('f-titulo') : $('f-paciente')).focus(); return; }
-    var a = {
+    var a = Object.assign({}, editing || {}, {
       id: editing ? editing.id : null,
       tipo: tipo,
       dia: $('f-dia').value,
       hora: $('f-hora').value,
       status: $('f-status').value,
       obs: $('f-obs').value.trim()
-    };
+    });
+    if (remarcando && editing && (a.dia !== editing.dia || a.hora !== editing.hora)) {
+      a.remarcadoDe = editing.remarcadoDe || editing.dia; a.remarcadoHora = editing.remarcadoHora || editing.hora;
+      if (a.status === 'confirmado') a.status = 'agendado';
+    }
     if (pes) {
       a.titulo = tit; a.cat = $('f-cat').value; a.fim = $('f-fim').value; a.local = $('f-local').value.trim();
     } else {
@@ -2488,9 +2495,10 @@ body.sheet-open .wrap { display: none; }
   /* ciclos: sessões semanais seguidas do mesmo serviço formam um ciclo (ex.: 1 de 4) */
   function ciclosDe(list) {
     var chains = [], cancel = list.filter(function (a) { return a.status === 'cancelado'; });
-    list.filter(function (a) { return a.status !== 'cancelado'; }).forEach(function (a) {
+    var orig = function (x) { return x.remarcadoDe || x.dia; };
+    list.filter(function (a) { return a.status !== 'cancelado'; }).sort(function (x, y) { return orig(x) < orig(y) ? -1 : orig(x) > orig(y) ? 1 : 0; }).forEach(function (a) {
       var last = chains.length ? chains[chains.length - 1] : null, prev = last && last[last.length - 1];
-      if (prev && prev.servico === a.servico && addDays(prev.dia, 7) === a.dia) last.push(a); else chains.push([a]);
+      if (prev && prev.servico === a.servico && addDays(orig(prev), 7) === orig(a)) last.push(a); else chains.push([a]);
     });
     return { chains: chains, cancel: cancel };
   }
@@ -2501,13 +2509,15 @@ body.sheet-open .wrap { display: none; }
     if (st === 'agendado') btns += '<button type="button" class="hb" data-act="confirmado" data-id="' + esc(a.id) + '">Confirmar</button>';
     if (st === 'agendado' || st === 'confirmado') {
       btns += '<button type="button" class="hb ok" data-act="realizado" data-id="' + esc(a.id) + '">Realizada</button>' +
-              '<button type="button" class="hb" data-act="faltou" data-id="' + esc(a.id) + '">Faltou</button>';
+              '<button type="button" class="hb" data-act="faltou" data-id="' + esc(a.id) + '">Faltou</button>' +
+              '<button type="button" class="hb" data-rem="' + esc(a.id) + '">Remarcar</button>';
       var wa = waSessao(a); if (wa) btns += '<a class="hb" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>';
     } else btns += '<button type="button" class="hb" data-act="agendado" data-id="' + esc(a.id) + '">Reabrir</button>';
     btns += '<button type="button" class="hb" data-open="' + esc(a.id) + '">Editar</button>';
     return '<div class="hrow s-' + esc(st) + '"><div class="hmain"><b class="num">' + (n ? n + '. ' : '') + 'Sessão ' + esc(dCurta(a.dia)) + '</b>' +
       '<span class="pill">' + esc(STATUS[st] || st) + '</span></div>' +
-      '<small class="num">' + esc(wd + ' · ' + a.hora + ' · ' + (a.snome || svcName(a.servico)) + ' · ' + (a.modalidade || 'Presencial') + (evDays.indexOf(a.dia) > -1 ? ' · evolução registrada' : '')) + '</small>' +
+      (a.remarcadoDe ? '<small class="remk">↻ Remarcada · era ' + esc(dCurta(a.remarcadoDe) + ' às ' + (a.remarcadoHora || a.hora)) + '</small>' : '') +
+      '<small class="num">' + esc(wd + ' · ' + a.hora + ' (Manaus)' + (function () { var l = aoPaciente(a.dia, a.hora, { fuso: $('p-fuso').value }); return l.nota ? ' · paciente: ' + l.hora + (l.dia !== a.dia ? ' (' + dCurta(l.dia).slice(0, 5) + ')' : '') + ' (' + l.nota + ')' : ''; })() + ' · ' + (a.snome || svcName(a.servico)) + ' · ' + (a.modalidade || 'Presencial') + (evDays.indexOf(a.dia) > -1 ? ' · evolução registrada' : '')) + '</small>' +
       '<div class="hbtns">' + btns + '</div></div>';
   }
   function renderHist() {
@@ -2540,12 +2550,19 @@ body.sheet-open .wrap { display: none; }
       }, function () { toast('Não foi possível atualizar a sessão.'); });
       return;
     }
+    var rm = e.target.closest('[data-rem]');
+    if (rm) {
+      var ar = appts.filter(function (x) { return x.id === rm.getAttribute('data-rem'); })[0];
+      if (ar) { closeP(); sel = ar.dia; openForm({ appt: ar, remarcar: true }); }
+      return;
+    }
     var b = e.target.closest('[data-open]'); if (!b) return;
     var id2 = b.getAttribute('data-open');
     var a2 = appts.filter(function (x) { return x.id === id2; })[0];
     if (a2) { closeP(); sel = a2.dia; openForm({ appt: a2 }); }
   });
 
+  $('p-fuso').addEventListener('change', function () { try { renderHist(); } catch (e) {} });
   function markPaid(id) {
     var a = appts.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
