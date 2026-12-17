@@ -248,6 +248,8 @@ textarea.big { min-height: 130px; font-size: 13px; }
 .hrow small { color: var(--muted); }
 .hbtns { display: flex; gap: 6px; flex-wrap: wrap; }
 .hb { font: 600 12.5px var(--font-body); padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer; }
+.fichaedit { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
+.fichaedit input { flex: 1 1 200px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
 .pix input { flex: 1 1 140px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; }
 .pix .row { flex-wrap: wrap; }
 .hb.ok { background: var(--wine); color: var(--on-wine); border-color: var(--wine); }
@@ -401,8 +403,10 @@ body.sheet-open .wrap { display: none; }
         </section>
         <section class="panel">
           <h2>Cadastro pelo paciente</h2>
-          <div class="hint">Envie o link para o paciente preencher a ficha. Quando ele enviar, o cadastro chega aqui (toque em Buscar cadastros recebidos). Se a conexão dele falhar, ele manda um código pelo WhatsApp e você importa.</div>
-          <div class="linkbox" id="fichalink">https://psibarbaraserra-art.github.io/agenda-psi/ficha/</div>
+          <div class="hint">Envie o link para o paciente preencher a ficha. Ao final, o cadastro chega no seu WhatsApp, pronto para você ler e cadastrar o paciente aqui.</div>
+          <div class="linkbox" id="fichalink">https://fichabarbaraserra.netlify.app/?v=6</div>
+          <div class="fichaedit" id="fichaview"><button class="ghost" id="editficha">Alterar link</button></div>
+          <div class="fichaedit" id="fichaed" hidden><input id="fichainp" type="url" inputmode="url" maxlength="300" autocomplete="off" aria-label="Link da ficha" placeholder="Cole aqui o link da ficha"><button class="ghost" id="saveficha">Salvar</button><button class="ghost" id="cancelficha">Cancelar</button></div>
           <div class="stackbtn">
             <button class="cta" id="copymsg">Copiar mensagem com o link</button>
             <button class="ghost" id="fetchbtn" hidden>Buscar cadastros recebidos</button>
@@ -1409,6 +1413,23 @@ body.sheet-open .wrap { display: none; }
     touched();
   }
   $('savepix').addEventListener('click', salvarPix);
+  var LSFICHA = 'agenda-barbara-serra-ficha-v1', FICHA = 'https://fichabarbaraserra.netlify.app/?v=6';
+  try { FICHA = localStorage.getItem(LSFICHA) || FICHA; } catch (e) {}
+  function paintFicha() { $('fichalink').textContent = FICHA; }
+  paintFicha();
+  $('editficha').addEventListener('click', function () {
+    $('fichainp').value = FICHA; $('fichaview').hidden = true; $('fichaed').hidden = false; $('fichainp').focus();
+  });
+  $('cancelficha').addEventListener('click', function () { $('fichaed').hidden = true; $('fichaview').hidden = false; });
+  function salvarFicha() {
+    var v = $('fichainp').value.trim();
+    if (!/^https?:\/\/\S+$/i.test(v)) { toast('Cole o link completo, começando com https://'); return; }
+    FICHA = v; try { localStorage.setItem(LSFICHA, FICHA); } catch (e) {}
+    paintFicha(); $('fichaed').hidden = true; $('fichaview').hidden = false; toast('Link da ficha atualizado');
+    touched();
+  }
+  $('saveficha').addEventListener('click', salvarFicha);
+  $('fichainp').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvarFicha(); } });
   $('pixinp').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvarPix(); } });
   $('copypix').addEventListener('click', function () {
     var txt = $('pixnum').textContent;
@@ -1653,7 +1674,7 @@ body.sheet-open .wrap { display: none; }
   function curMap() {
     var m = {}; COLS.forEach(function (c) { m[c] = {}; });
     ['agenda', 'pacientes', 'evolucoes', 'tarefas'].forEach(function (c) { arrOf(c).forEach(function (r) { if (r && r.id) m[c][r.id] = r; }); });
-    m.config.servicos = { id: 'servicos', lista: SERVICES, pix: PIX };
+    m.config.servicos = { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA };
     return m;
   }
   function loadBase() {
@@ -1674,10 +1695,11 @@ body.sheet-open .wrap { display: none; }
     if (it.c === 'config') {
       if (it.d) return;
       var o = null; try { o = JSON.parse(it.j); } catch (e) {}
+      if (o && typeof o.ficha === 'string' && /^https?:\/\//i.test(o.ficha)) { FICHA = o.ficha; try { localStorage.setItem(LSFICHA, FICHA); } catch (e) {} paintFicha(); }
       if (o && typeof o.pix === 'string' && o.pix) { PIX = o.pix; try { localStorage.setItem(LSPIX, PIX); } catch (e) {} paintPix(); }
       if (o && Array.isArray(o.lista) && o.lista.length) {
         SERVICES = o.lista; try { localStorage.setItem(LSS, JSON.stringify(SERVICES)); } catch (e) {}
-        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES, pix: PIX }), u: it.u };
+        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA }), u: it.u };
       }
       return;
     }
@@ -1769,8 +1791,8 @@ body.sheet-open .wrap { display: none; }
 
   $('copymsg').addEventListener('click', function () {
     var link = $('fichalink').textContent.trim();
-    var txt = 'Olá! Para iniciar o atendimento, preencha a sua ficha de cadastro neste link:\n' + link +
-      '\n\nÉ rápido, e ao final o seu cadastro chega direto para mim.\nPsi Bárbara Serra';
+    var txt = 'Olá! 🌻 Que bom ter você por aqui. Para iniciar o atendimento, preencha a sua ficha neste link. Ela é segura e sigilosa, e leva poucos minutos:\n' + link +
+      '\n\nAo final, o seu cadastro chega direto no meu WhatsApp.\nPsi Bárbara Serra';
     var fb = function () {
       var r = document.createRange(); r.selectNodeContents($('fichalink'));
       var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
