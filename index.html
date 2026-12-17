@@ -271,6 +271,19 @@ textarea.big { min-height: 130px; font-size: 13px; }
 .doc a { color: var(--wine); overflow-wrap: anywhere; }
 .doc small { color: var(--muted); grid-column: 1; }
 .doc .x { grid-row: 1 / span 2; grid-column: 2; }
+.pat.dim { opacity: .55; }
+.grp { padding: 10px 0; border-top: 1px solid var(--line); }
+.grp:first-child { border-top: 0; padding-top: 0; }
+.ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ghead b { font: 600 17px/1.2 var(--font-display); color: var(--wine); }
+.gsub { color: var(--muted); font-size: 12.5px; margin: 2px 0 4px; }
+.grp .srow { padding: 5px 0 5px 12px; border-top: 0; }
+.totbox { margin-top: 6px; padding: 12px 14px; background: var(--surface-2); border-radius: 14px; display: grid; gap: 6px; }
+.totbox div { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.totbox span { color: var(--muted); font-size: 13px; }
+.totbox .fim { border-top: 1px solid var(--line); padding-top: 8px; }
+.totbox .fim span { color: var(--ink); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.totbox .fim b { font: 600 26px/1.1 var(--font-display); color: var(--wine); }
 .srow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--line); }
 .srow:first-child { border-top: 0; }
 .srow small { color: var(--muted); }
@@ -456,7 +469,7 @@ body.sheet-open .wrap { display: none; }
       </section>
       <aside class="stackbtn">
         <section class="panel">
-          <h2>Por serviço</h2>
+          <h2>Resumo do mês</h2>
           <div id="fbyserv"></div>
         </section>
         <section class="panel">
@@ -849,6 +862,8 @@ body.sheet-open .wrap { display: none; }
   function weekStart(s) { var d = parse(s); var k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return ymd(d); }
   function money(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ehPacote(a) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === a.servico) return !!SERVICES[i].pacote; return false; }
+  function inclPacote(a) { return !(+a.valor > 0) && (ehPacote(a) || serieDe(a).n > 1); }
   function svcName(id) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === id) return SERVICES[i].nome; return 'Sessão'; }
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -2298,7 +2313,7 @@ body.sheet-open .wrap { display: none; }
     $('pf-list').innerHTML = list.length ? list.map(function (a) {
       var v = +a.valor || 0;
       var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + '</span>'
-        : (v > 0 ? '<button type="button" class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : '<span class="pill">Incluída no pacote</span>');
+        : (v > 0 ? '<button type="button" class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : (inclPacote(a) ? '' : '<span class="pill">Sem valor</span>'));
       return '<div class="pat"><div class="nm"><b class="num">' + esc(fmtBr(a.dia) + ' ' + a.hora) + '</b><small>' + esc(a.snome || svcName(a.servico)) + '</small></div>' +
         '<div class="side">' + right + '<span class="val num">' + money(v) + '</span></div></div>';
     }).join('') : '<div class="note">Nenhuma sessão com cobrança para este paciente.</div>';
@@ -2410,25 +2425,40 @@ body.sheet-open .wrap { display: none; }
       '<div class="kpi"><span>A receber</span><b class="num">' + money(pen) + '</b><small>no mês</small></div>' +
       '<div class="kpi"><span>Total</span><b class="num">' + money(rec + pen) + '</b><small>previsto</small></div>' +
       '<div class="kpi"><span>Sessões</span><b class="num">' + all.length + '</b><small>no mês</small></div>';
-    var list = all.filter(function (a) { return finFilter === 'todas' || (finFilter === 'pagas' ? a.pago : !a.pago); });
+    var list = all.filter(function (a) {
+      if (finFilter === 'pagas') return !!a.pago;
+      if (finFilter === 'pendentes') return !a.pago && !inclPacote(a);   // sessão de pacote já pago não é pendência
+      return true;
+    });
     $('flist').innerHTML = list.length ? list.map(function (a) {
       var v = +a.valor || 0;
       var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + '</span>'
-        : (v > 0 ? '<button class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : '<span class="pill">Incluída no pacote</span>');
-      return '<div class="pat"><button class="nm" data-id="' + esc(a.id) + '"><b>' + esc(a.paciente) + '</b><small class="num">' +
+        : (v > 0 ? '<button class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : (inclPacote(a) ? '' : '<span class="pill">Sem valor</span>'));
+      return '<div class="pat' + (inclPacote(a) ? ' dim' : '') + '"><button class="nm" data-id="' + esc(a.id) + '"><b>' + esc(a.paciente) + '</b><small class="num">' +
         esc(fmtBr(a.dia) + ' ' + a.hora + ' · ' + (a.snome || svcName(a.servico))) + '</small></button>' +
-        '<div class="side">' + right + '<span class="val num">' + money(v) + '</span></div></div>';
+        '<div class="side">' + right + (inclPacote(a) ? '' : '<span class="val num">' + money(v) + '</span>') + '</div></div>';
     }).join('') : '<div class="note">Nenhuma sessão neste filtro em ' + esc(monthLabel(finMonth)) + '.</div>';
-    var by = {};
+    var G = { av: { t: 'Sessões avulsas', n: 0, pk: 0, tot: 0, rec: 0, by: {} }, pc: { t: 'Pacotes', n: 0, pk: 0, tot: 0, rec: 0, by: {} } };
     all.forEach(function (a) {
-      var k = a.snome || svcName(a.servico);
-      by[k] = by[k] || { n: 0, tot: 0, rec: 0 };
-      by[k].n++; by[k].tot += +a.valor || 0; if (a.pago) by[k].rec += +a.valor || 0;
+      var v = +a.valor || 0, g = ehPacote(a) ? G.pc : G.av, nm = String(a.snome || svcName(a.servico)).trim(), k = nm.toLowerCase();
+      g.n++; g.tot += v; if (a.pago) g.rec += v; if (v > 0) g.pk++;
+      var r = g.by[k] = g.by[k] || { nm: nm, n: 0, pk: 0, tot: 0, rec: 0 };
+      r.n++; r.tot += v; if (a.pago) r.rec += v; if (v > 0) r.pk++;
     });
-    var keys = Object.keys(by);
-    $('fbyserv').innerHTML = keys.length ? keys.map(function (k) {
-      return '<div class="srow"><b>' + esc(k) + '</b><b class="num">' + money(by[k].tot) + '</b><small class="num">' + by[k].n + (by[k].n === 1 ? ' sessão' : ' sessões') + '</small><small class="num">recebido ' + money(by[k].rec) + '</small></div>';
-    }).join('') : '<div class="note">Sem sessões no mês.</div>';
+    var plur = function (n, a1, b1) { return n + ' ' + (n === 1 ? a1 : b1); };
+    var gh = function (g, isPc) {
+      if (!g.n) return '';
+      var ks = Object.keys(g.by);
+      return '<div class="grp"><div class="ghead"><b>' + g.t + '</b><b class="num">' + money(g.tot) + '</b></div>' +
+        '<div class="gsub num">' + (isPc ? plur(g.pk, 'pacote', 'pacotes') + ' · ' : '') + plur(g.n, 'sessão', 'sessões') + ' · recebido ' + money(g.rec) + ' · a receber ' + money(g.tot - g.rec) + '</div>' +
+        ks.map(function (k) { var r = g.by[k];
+          return '<div class="srow"><span>' + esc(r.nm) + '</span><b class="num">' + money(r.tot) + '</b><small class="num">' + (isPc ? plur(r.pk, 'pacote', 'pacotes') + ' · ' : '') + plur(r.n, 'sessão', 'sessões') + '</small><small class="num">recebido ' + money(r.rec) + '</small></div>'; }).join('') + '</div>';
+    };
+    $('fbyserv').innerHTML = all.length
+      ? gh(G.av, false) + gh(G.pc, true) +
+        '<div class="totbox"><div><span>Recebido</span><b class="num">' + money(rec) + '</b></div><div><span>A receber</span><b class="num">' + money(pen) + '</b></div>' +
+        '<div class="fim"><span>Total do mês</span><b class="num">' + money(rec + pen) + '</b></div></div>'
+      : '<div class="note">Sem sessões no mês.</div>';
     $('svclist-fin').innerHTML = svcHtml(true);
   }
   $('fprev').addEventListener('click', function () { finMonth = shiftMonth(finMonth, -1); renderFin(); });
