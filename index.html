@@ -528,7 +528,7 @@ body.sheet-open .wrap { display: none; }
     <label for="p-fuso">Horário do paciente
       <select id="p-fuso"><option value="manaus">Igual ao meu (Manaus)</option><option value="brasilia">Horário de Brasília (+1h)</option><option value="acre">Horário do Acre (−1h)</option><option value="noronha">Fernando de Noronha (+2h)</option></select>
     </label>
-    <div class="hint" style="margin:-6px 0 4px">Você sempre marca a sessão no seu horário. Na mensagem e na imagem para o paciente, o horário aparece no fuso dele.</div>
+    <div class="hint" style="margin:-6px 0 4px">A agenda mostra sempre o seu horário (Manaus). Ao marcar a sessão aparecem os dois horários, e a mensagem e a imagem para o paciente saem no horário dele.</div>
     <div class="resp" id="p-c2" hidden>
       <h3>Pessoa 2</h3>
       <label for="p-n2">Nome completo<input id="p-n2" type="text" maxlength="90"></label>
@@ -758,8 +758,13 @@ body.sheet-open .wrap { display: none; }
     </div>
     <div class="two">
       <label for="f-dia">Data<input id="f-dia" type="date" required></label>
-      <label for="f-hora">Horário<input id="f-hora" type="time" step="300" required></label>
+      <label for="f-hora"><span id="lbl-h">Horário</span><input id="f-hora" type="time" step="300" required></label>
     </div>
+    <div id="grp-hp" hidden>
+      <label for="f-hora-p"><span id="lbl-hp">Horário do paciente</span><input id="f-hora-p" type="time" step="300"></label>
+      <div class="hint">Na agenda aparece sempre o seu horário (Manaus). Digite em qualquer um dos dois campos: o outro se ajusta sozinho.</div>
+    </div>
+    <label class="check" id="grp-allhora" for="f-allhora" hidden><input id="f-allhora" type="checkbox"> <span id="lbl-allhora"></span></label>
     <div class="pane" id="grp-rep">
       <label for="f-rep">Repetir toda semana, no mesmo dia e horário
         <select id="f-rep"></select>
@@ -1353,9 +1358,42 @@ body.sheet-open .wrap { display: none; }
     if (!editing && t === 'sessao') applyFin(findPat(a.paciente));
     $('grp-rep').hidden = !!editing; $('f-rep').value = '1'; repHint();
     hint(); conflict();
+    syncFusoForm(); $('grp-allhora').hidden = true; updateAllHora();
     $('overlay').hidden = false;
     setTimeout(function () { (t === 'pessoal' ? $('f-titulo') : $('f-paciente')).focus(); }, 30);
   }
+  /* horário do paciente (outro fuso) e aplicação do novo horário ao pacote */
+  function somaH(h, d) { if (!h) return ''; var m = h.split(':'); return pad((((+m[0] + d) % 24) + 24) % 24) + ':' + (m[1] || '00'); }
+  function fusoForm() { return tipo === 'pessoal' ? FUSOS.manaus : fusoDe(findPat($('f-paciente').value.trim())); }
+  function cadeiaRestante(a) {
+    var key = String(a.paciente || '').trim().toLowerCase();
+    var mesmos = appts.filter(function (x) { return x.tipo !== 'pessoal' && x.status !== 'cancelado' && String(x.paciente || '').trim().toLowerCase() === key && x.servico === a.servico; });
+    var dias = {}; mesmos.forEach(function (x) { dias[x.dia] = true; });
+    var fim = a.dia; while (dias[addDays(fim, 7)]) fim = addDays(fim, 7);
+    return mesmos.filter(function (x) {
+      return x.id !== a.id && x.dia > a.dia && x.dia <= fim && Math.round((parse(x.dia) - parse(a.dia)) / 864e5) % 7 === 0 && x.status !== 'realizado' && x.status !== 'faltou';
+    });
+  }
+  function syncFusoForm() {
+    var f = fusoForm(), on = f.d !== 0 && tipo !== 'pessoal';
+    $('grp-hp').hidden = !on; $('lbl-h').textContent = on ? 'Horário (Manaus)' : 'Horário';
+    if (on) { $('lbl-hp').textContent = 'Horário do paciente (' + f.n + ')'; $('f-hora-p').value = somaH($('f-hora').value, f.d); }
+  }
+  function updateAllHora() {
+    var box = $('grp-allhora'), was = !box.hidden, show = false, rest = [];
+    if (editing && tipo !== 'pessoal' && $('f-hora').value && $('f-hora').value !== editing.hora) { rest = cadeiaRestante(editing); show = rest.length > 0; }
+    box.hidden = !show;
+    if (show) { $('lbl-allhora').textContent = 'Aplicar este horário também às próximas ' + rest.length + (rest.length === 1 ? ' sessão' : ' sessões') + ' do pacote'; if (!was) $('f-allhora').checked = true; }
+  }
+  $('f-paciente').addEventListener('input', syncFusoForm);
+  $('f-paciente').addEventListener('change', syncFusoForm);
+  ['input', 'change'].forEach(function (ev) {
+    $('f-hora').addEventListener(ev, function () { syncFusoForm(); updateAllHora(); });
+    $('f-hora-p').addEventListener(ev, function () {
+      var f = fusoForm(); if ($('f-hora-p').value) $('f-hora').value = somaH($('f-hora-p').value, -f.d);
+      conflict(); updateAllHora();
+    });
+  });
   function closeForm() { $('overlay').hidden = true; editing = null; }
 
   /* ---------- eventos ---------- */
@@ -1422,6 +1460,7 @@ body.sheet-open .wrap { display: none; }
       a.pagoEm = a.pago ? ((editing && editing.pagoEm) || ymd(new Date())) : '';
     }
     if (!a.dia || !a.hora) return;
+    var outras = (editing && !pes && !$('grp-allhora').hidden && $('f-allhora').checked && a.hora !== editing.hora) ? cadeiaRestante(editing) : [];
     var reps = editing ? 1 : (parseInt($('f-rep').value, 10) || 1);
     if (reps > 1) {
       var lote = [], base = Date.now().toString(36);
@@ -1440,7 +1479,9 @@ body.sheet-open .wrap { display: none; }
       return;
     }
     save(a).then(function () {
-      sel = a.dia; closeForm(); render(); toast('Agendamento salvo');
+      return outras.length ? Promise.all(outras.map(function (x) { return save(Object.assign({}, x, { hora: a.hora })); })) : null;
+    }).then(function () {
+      sel = a.dia; closeForm(); render(); toast(outras.length ? 'Agendamento salvo · horário aplicado a mais ' + outras.length + (outras.length === 1 ? ' sessão' : ' sessões') : 'Agendamento salvo');
     }, function () { toast('Não foi possível salvar. Tente de novo.'); });
   });
 
