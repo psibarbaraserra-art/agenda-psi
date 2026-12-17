@@ -667,7 +667,7 @@ body.sheet-open .wrap { display: none; }
   <form class="sheet f" id="iform" role="dialog" aria-modal="true" aria-labelledby="ittl" autocomplete="off">
     <h2 id="ittl">Importar cadastro</h2>
     <label for="i-text">Cole aqui a mensagem que o paciente enviou
-      <textarea id="i-text" class="big" placeholder="Olá, Bárbara! Segue o meu cadastro: …  Código: BS1:…"></textarea>
+      <textarea id="i-text" class="big" placeholder="Olá, Bárbara! 🌻 Segue o meu cadastro para o atendimento. DATA DA SOLICITAÇÃO: …"></textarea>
     </label>
     <div class="warn" id="i-err" hidden></div>
     <div class="actions">
@@ -1608,8 +1608,54 @@ body.sheet-open .wrap { display: none; }
       cpf: cl(o.c, 14).replace(/\D/g, ''), rc: cl(o.rc, 14).replace(/\D/g, '')
     };
   }
+  /* ler a mensagem de texto da ficha (WhatsApp), sem código */
+  function semAcento(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function isoData(t) { var m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t || ''); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; }
+  function foneTxt(t) { var d = String(t || '').replace(/\D/g, ''); if (!d) return ''; if (d.length <= 11) d = '55' + d; return '+' + d; }
+  function decodeTexto(txt) {
+    var secs = { top: {}, p1: {}, p2: {}, resp: {} }, sec = 'p1', achou = false;
+    String(txt || '').split(/\r?\n/).forEach(function (ln) {
+      var l = ln.replace(/^[\s*_~>]+|[\s*_~]+$/g, '');
+      if (!l) return;
+      var u = semAcento(l);
+      if (u === 'dados') { sec = 'p1'; return; }
+      if (u.indexOf('dados da outra pessoa') === 0) { sec = 'p2'; return; }
+      if (u.indexOf('responsavel legal') === 0 && l.indexOf(':') < 0) { sec = 'resp'; return; }
+      var i = l.indexOf(':'); if (i < 1) return;
+      var k = semAcento(l.slice(0, i)), v = l.slice(i + 1).trim();
+      if (k === 'data da solicitacao' || k === 'tipo de terapia' || k === 'pacote') { secs.top[k] = v; return; }
+      secs[sec][k] = v; if (k.indexOf('nome') === 0 && sec === 'p1') achou = true;
+    });
+    var a = secs.p1, b = secs.p2, r = secs.resp;
+    var n1 = (a['nome completo'] || a['nome'] || '').trim();
+    if (!achou || !n1) return null;
+    var cl = function (x, n) { return String(x || '').slice(0, n); };
+    var dg = function (x) { return String(x || '').replace(/\D/g, '').slice(0, 11); };
+    var casal = /casal/i.test(secs.top['tipo de terapia'] || '') || !!(b['nome completo'] || b['nome']);
+    var extra = [];
+    if (a['mora em']) extra.push('Mora em: ' + a['mora em']);
+    if (secs.top['pacote']) extra.push('Pacote solicitado: ' + secs.top['pacote']);
+    var base = { nasc: isoData(a['data de nascimento']), cpf: dg(a['cpf']), tel: foneTxt(a['whatsapp']), email: cl(a['e-mail'] || a['email'], 90), _obs: cl(extra.join(' · '), 300) };
+    if (casal) {
+      var n2 = (b['nome completo'] || b['nome'] || '').trim();
+      var f1 = n1.split(/\s+/)[0], f2 = n2.split(/\s+/)[0];
+      return Object.assign(base, {
+        tipo: 'casal', nome: cl(f2 ? f1 + ' e ' + f2 : f1, 90), n1: cl(n1, 90), n2: cl(n2, 90),
+        nasc2: isoData(b['data de nascimento']), tel2: foneTxt(b['whatsapp']), email2: cl(b['e-mail'] || b['email'], 90), cpf2: dg(b['cpf']),
+        rel: '', desde: '', filhos: ''
+      });
+    }
+    var o = Object.assign(base, { tipo: 'individual', nome: cl(n1, 90) });
+    if (r['nome']) { o.rn = cl(r['nome'], 90); o.rc = dg(r['cpf']); o.rt = foneTxt(r['whatsapp']); o.rp = ''; }
+    return o;
+  }
   function importarCadastro(o) {
-    var ex = pats.filter(function (x) { return x.nome.toLowerCase() === o.nome.toLowerCase() && (x.nasc || '') === o.nasc; })[0];
+    var obsNovo = o._obs || ''; delete o._obs;
+    var cpfD = String(o.cpf || '').replace(/\D/g, '');
+    var ex = pats.filter(function (x) { return (cpfD && String(x.cpf || '').replace(/\D/g, '') === cpfD) || (x.nome.toLowerCase() === o.nome.toLowerCase() && (x.nasc || '') === o.nasc); })[0];
+    if (ex) { Object.keys(o).forEach(function (k) { if (o[k] === '' || o[k] == null) delete o[k]; }); }
+    else if (!o.mod) o.mod = 'Sem preferência';
+    if (obsNovo && (!ex || !ex.obs)) o.obs = obsNovo;
     var p = ex ? Object.assign({}, ex, o) : o;
     if (!ex && o.tipo === 'casal') {
       var sc = SERVICES.filter(function (s) { return s.id === 'casal'; })[0];
@@ -1626,8 +1672,8 @@ body.sheet-open .wrap { display: none; }
   $('ioverlay').addEventListener('click', function (e) { if (e.target === $('ioverlay')) closeI(); });
   $('iform').addEventListener('submit', function (e) {
     e.preventDefault();
-    var o = decodeCode($('i-text').value);
-    if (!o) { $('i-err').textContent = 'Não encontrei um código de cadastro válido. Cole a mensagem inteira, incluindo a linha que começa com "Código: BS1:".'; $('i-err').hidden = false; return; }
+    var o = decodeCode($('i-text').value) || decodeTexto($('i-text').value);
+    if (!o) { $('i-err').textContent = 'Não encontrei os dados do cadastro. Cole a mensagem inteira que o paciente enviou, começando em "Olá, Bárbara!".'; $('i-err').hidden = false; return; }
     importarCadastro(o).then(function (r) { closeI(); setView('pac'); toast(r.ex ? 'Cadastro atualizado: ' + o.nome : 'Paciente importado: ' + o.nome); },
       function () { toast('Não foi possível importar. Tente de novo.'); });
   });
@@ -1798,7 +1844,6 @@ body.sheet-open .wrap { display: none; }
     setInterval(function () { if (!document.hidden) syncNow(false); }, 90000);
   }
   if (STANDALONE && CFG.endpoint) {
-    $('fetchbtn').hidden = false;
     $('fetchbtn').addEventListener('click', function () { buscarCadastros(true); });
     setTimeout(function () { buscarCadastros(false); }, 2500);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) buscarCadastros(false); });
