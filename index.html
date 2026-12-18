@@ -190,6 +190,33 @@ button { cursor: pointer; }
 .chip.hoje { background: var(--wine); color: var(--on-wine); font-weight: 600; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .tools input[type="search"] { flex: 1 1 180px; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--ink); }
+.schips { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.schip { border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 7px 14px; font: 600 13.5px/1 var(--font-body); cursor: pointer; }
+.schip b { margin-left: 4px; font-weight: 700; }
+.schip.g { border-color: var(--ok); color: var(--ok); }
+.schip.g.on { background: var(--ok); color: #fff; }
+.schip.a { border-color: #b98a2e; color: #8a6414; }
+.schip.a.on { background: #b98a2e; color: #fff; }
+.schip.n { border-color: var(--muted); color: var(--muted); }
+.schip.n.on { background: var(--muted); color: #fff; }
+.schip.w { border-color: var(--wine); color: var(--wine); }
+.schip.w.on { background: var(--wine); color: var(--on-wine); }
+.mes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--ok-bg); }
+.mes b { font: 600 17px/1 var(--font-display); color: var(--wine); min-width: 120px; text-align: center; }
+.mnav { border: 1px solid var(--wine); background: transparent; color: var(--wine); border-radius: 50%; width: 30px; height: 30px; font-size: 18px; line-height: 1; cursor: pointer; }
+.mres { display: flex; flex-wrap: wrap; gap: 6px; }
+.prow2 { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 52px; }
+.sitsel { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; padding: 5px 12px; font: 600 12.5px/1.2 var(--font-body); cursor: pointer; max-width: 100%; }
+.sitsel.s-ativo { background: var(--ok); color: #fff; }
+.sitsel.s-pausa { background: #e9c982; color: #5b4310; }
+.sitsel.s-encerrado { background: var(--surface-2); color: var(--muted); }
+.mpill { border-radius: 999px; padding: 4px 10px; font: 600 12px/1.2 var(--font-body); white-space: nowrap; }
+.m-ok { background: var(--ok-bg); color: var(--ok); }
+.m-pend { background: var(--warn-bg); color: var(--warn); }
+.m-pac { background: #e8e3f1; color: #5b4a7e; }
+.m-none { background: var(--surface-2); color: var(--muted); }
+.m-ren { background: var(--wine); color: var(--on-wine); }
+.pat .av.on { box-shadow: 0 0 0 3px var(--ok-bg), 0 0 0 5px var(--ok); }
 .letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .lt { border: 1px solid var(--wine); background: transparent; color: var(--wine); border-radius: 999px; min-width: 34px; padding: 5px 11px; font: 600 13px/1 var(--font-body); cursor: pointer; }
 .lt.on { background: var(--wine); color: var(--on-wine); }
@@ -443,6 +470,7 @@ body.sheet-open .wrap { display: none; }
           <button class="cta" id="newpat">Novo paciente</button>
         </div>
         <div id="orphans"></div>
+        <div id="pstat"></div>
         <div id="pletters" class="letters" role="toolbar" aria-label="Filtrar pacientes por letra"></div>
         <div id="plist"></div>
       </section>
@@ -562,6 +590,9 @@ body.sheet-open .wrap { display: none; }
     </div>
     <label for="p-fuso">Horário do paciente
       <select id="p-fuso"><option value="manaus">Igual ao meu (Manaus)</option><option value="brasilia">Horário de Brasília (+1h)</option><option value="acre">Horário do Acre (−1h)</option><option value="noronha">Fernando de Noronha (+2h)</option></select>
+    </label>
+    <label for="p-sit">Situação do atendimento
+      <select id="p-sit"><option value="">Automática (pelas sessões)</option><option value="ativo">Ativo</option><option value="pausa">Em pausa</option><option value="encerrado">Encerrado</option></select>
     </label>
     <div class="hint" style="margin:-6px 0 4px">A agenda mostra sempre o seu horário (Manaus). Ao marcar a sessão aparecem os dois horários, e a mensagem e a imagem para o paciente saem no horário dele.</div>
     <div class="resp" id="p-c2" hidden>
@@ -1047,7 +1078,7 @@ body.sheet-open .wrap { display: none; }
   function plsLoad() { try { return JSON.parse(localStorage.getItem(LSP) || '[]'); } catch (e) { return []; } }
   function plsSave() { try { localStorage.setItem(LSP, JSON.stringify(pats)); } catch (e) {} touched(); }
   function pstrip(p) {
-    return { nome: p.nome, nasc: p.nasc || '', tel: p.tel || '', email: p.email || '', mod: p.mod || 'Presencial', fuso: p.fuso || 'manaus',
+    return { nome: p.nome, nasc: p.nasc || '', tel: p.tel || '', email: p.email || '', mod: p.mod || 'Presencial', fuso: p.fuso || 'manaus', sit: p.sit || '',
       tipo: p.tipo === 'casal' ? 'casal' : 'individual', n1: p.n1 || '', n2: p.n2 || '', nasc2: p.nasc2 || '', tel2: p.tel2 || '', cpf2: p.cpf2 || '', email2: p.email2 || '', rel: p.rel || '', desde: p.desde || '', filhos: p.filhos || '',
       cpf: p.cpf || '', rc: p.rc || '', rn: p.rn || '', rp: p.rp || '', rt: p.rt || '', obs: p.obs || '', criado: p.criado || ymd(new Date()), prot: p.prot || {}, fin: p.fin || {} };
   }
@@ -1204,14 +1235,52 @@ body.sheet-open .wrap { display: none; }
   }
 
   var pLetra = '';
+  var pSit = 'ativo', pMes = ymd(new Date()).slice(0, 7);
+  function sitDe(p) {
+    var hoje = ymd(new Date()), ses = sessOfName(p.nome).filter(function (a) { return !inat(a); }), man = p.sit || '';
+    var recente = ses.some(function (a) { return a.dia >= addDays(hoje, -21); }) || (p.criado && p.criado >= addDays(hoje, -30));
+    var futura = ses.some(function (a) { return a.dia >= hoje && a.status !== 'realizado' && a.status !== 'faltou'; });
+    var v = man || (recente ? 'ativo' : 'encerrado');
+    var nomes = { ativo: 'Ativo', pausa: 'Em pausa', encerrado: 'Encerrado' };
+    var feitas = ses.some(function (a) { return a.status === 'realizado'; });
+    return { v: v, nome: man ? nomes[man] : (recente ? 'Ativo' : 'Sem sessões recentes'), renovar: v === 'ativo' && feitas && !futura };
+  }
+  function pagMes(p, ym) {
+    var ses = sessOfName(p.nome).filter(function (a) { return !inat(a) && String(a.dia).slice(0, 7) === ym; });
+    if (!ses.length) return { c: 'none', t: 'Sem sessões no mês' };
+    var cobr = ses.filter(function (a) { return (+a.valor || 0) > 0; });
+    if (!cobr.length) return { c: 'pac', t: 'Pacote já pago' };
+    var aberto = cobr.filter(function (a) { return !a.pago; }), soma = aberto.reduce(function (t, a) { return t + (+a.valor || 0); }, 0);
+    return aberto.length ? { c: 'pend', t: 'A receber ' + money(soma) } : { c: 'ok', t: 'Pago no mês ✓' };
+  }
+  function mesNome(ym) { var d = parse(ym + '-01'); var t = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function renderPStat(todos) {
+    var cnt = { ativo: 0, pausa: 0, encerrado: 0 }, pagos = 0, pend = 0, pac = 0;
+    todos.forEach(function (p) { var st = sitDe(p); cnt[st.v]++; if (st.v === 'ativo') { var g = pagMes(p, pMes); if (g.c === 'ok') pagos++; else if (g.c === 'pend') pend++; else if (g.c === 'pac') pac++; } });
+    var chip = function (v, t, n, cl) { return '<button type="button" class="schip ' + cl + (pSit === v ? ' on' : '') + '" data-sit-f="' + v + '">' + t + ' <b>' + n + '</b></button>'; };
+    $('pstat').innerHTML = '<div class="schips">' + chip('ativo', 'Ativos', cnt.ativo, 'g') + chip('pausa', 'Em pausa', cnt.pausa, 'a') + chip('encerrado', 'Encerrados', cnt.encerrado, 'n') + chip('', 'Todos', todos.length, 'w') + '</div>' +
+      (cnt.ativo ? '<div class="mes"><button type="button" class="mnav" data-mn="-1" aria-label="Mês anterior">‹</button><b>' + esc(mesNome(pMes)) + '</b><button type="button" class="mnav" data-mn="1" aria-label="Próximo mês">›</button>' +
+      '<span class="mres"><span class="mpill m-ok">' + pagos + ' pagaram</span><span class="mpill m-pend">' + pend + ' a receber</span><span class="mpill m-pac">' + pac + ' em pacote</span></span></div>' : '');
+  }
+  $('pstat').addEventListener('click', function (e) {
+    var f = e.target.closest('[data-sit-f]'); if (f) { pSit = f.getAttribute('data-sit-f'); pLetra = ''; renderPatients(); return; }
+    var m = e.target.closest('[data-mn]'); if (m) { var d = parse(pMes + '-01'); d.setMonth(d.getMonth() + (+m.getAttribute('data-mn'))); pMes = ymd(d).slice(0, 7); renderPatients(); }
+  });
+  $('plist').addEventListener('change', function (e) {
+    var sl = e.target.closest('[data-sit]'); if (!sl) return;
+    var q = pats.filter(function (x) { return x.id === sl.getAttribute('data-sit'); })[0]; if (!q) return;
+    q.sit = sl.value; var r = psave(q); var fim = function () { renderPatients(); toast('Situação atualizada'); };
+    if (r && r.then) r.then(fim, fim); else fim();
+  });
   function renderPatients() {
     var q = ($('psearch').value || '').trim().toLowerCase();
     var inicial = function (p) { var c = nk(p.nome).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
     var todos = pats.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
     var cont = {}; todos.forEach(function (p) { var k = nk(p.nome); cont[k] = (cont[k] || 0) + 1; });
-    var letras = {}; todos.forEach(function (p) { letras[inicial(p)] = 1; });
+    var letras = {}; todos.filter(function (p) { return !pSit || sitDe(p).v === pSit; }).forEach(function (p) { letras[inicial(p)] = 1; });
+    renderPStat(todos);
     if (pLetra && !letras[pLetra]) pLetra = '';
-    var list = todos.filter(function (p) { return (!q || (p.nome + ' ' + (p.n1 || '') + ' ' + (p.n2 || '')).toLowerCase().indexOf(q) > -1) && (!pLetra || inicial(p) === pLetra); });
+    var list = todos.filter(function (p) { return (!pSit || sitDe(p).v === pSit) && (!q || (p.nome + ' ' + (p.n1 || '') + ' ' + (p.n2 || '')).toLowerCase().indexOf(q) > -1) && (!pLetra || inicial(p) === pLetra); });
     $('tab-pac').textContent = 'Pacientes' + (pats.length ? ' (' + pats.length + ')' : '');
     $('pletters').innerHTML = pats.length > 6 ? '<button type="button" class="lt' + (pLetra ? '' : ' on') + '" data-l="">Todos</button>' + Object.keys(letras).sort().map(function (l) { return '<button type="button" class="lt' + (pLetra === l ? ' on' : '') + '" data-l="' + l + '">' + l + '</button>'; }).join('') : '';
     if (!pats.length) {
@@ -1241,7 +1310,10 @@ body.sheet-open .wrap { display: none; }
         if (L !== ult) { ult = L; cab = '<div class="lhead"><span>' + L + '</span></div>'; }
         var ini = nk(p.nome).split(' ').filter(Boolean); var sig = (ini[0] ? ini[0].charAt(0) : '?') + (ini.length > 1 ? ini[ini.length - 1].charAt(0) : '');
         var dup = cont[nk(p.nome)] > 1 ? ' <span class="dupt">duplicado?</span>' : '';
-        return cab + '<div class="pat"><button class="nm" data-id="' + esc(p.id) + '"><span class="av" aria-hidden="true">' + esc(sig.toUpperCase()) + '</span><span class="nt"><b>' + esc(p.nome) + dup + '</b><small class="num">' + esc(sub.join(' · ')) + '</small></span></button><span class="wal">' + wal + '</span></div>';
+        var st = sitDe(p), pg = pagMes(p, pMes);
+        var sel = '<select class="sitsel s-' + st.v + '" data-sit="' + esc(p.id) + '" aria-label="Situação de ' + esc(p.nome) + '">' + [['', st.nome + ' · auto'], ['ativo', 'Ativo'], ['pausa', 'Em pausa'], ['encerrado', 'Encerrado']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.sit || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+        var pills = sel + (st.v === 'ativo' ? '<span class="mpill m-' + pg.c + '">' + esc(pg.t) + '</span>' : '') + (st.renovar ? '<span class="mpill m-ren">Renovar?</span>' : '');
+        return cab + '<div class="pat"><button class="nm" data-id="' + esc(p.id) + '"><span class="av' + (st.v === 'ativo' ? ' on' : '') + '" aria-hidden="true">' + esc(sig.toUpperCase()) + '</span><span class="nt"><b>' + esc(p.nome) + dup + '</b><small class="num">' + esc(sub.join(' · ')) + '</small></span></button><span class="wal">' + wal + '</span><div class="prow2">' + pills + '</div></div>';
       }).join('');
     }
     var bd = upcoming(60);
@@ -1683,7 +1755,7 @@ body.sheet-open .wrap { display: none; }
     $('p-cpf2').value = fmtCpf(a.cpf2); $('p-email2').value = a.email2 || '';
     $('p-rel').value = a.rel || ''; $('p-desde').value = a.desde || ''; $('p-filhos').value = a.filhos || '';
     $('p-nome').dataset.auto = '0';
-    $('p-mod').value = a.mod || 'Presencial'; $('p-fuso').value = a.fuso || 'manaus';
+    $('p-mod').value = a.mod || 'Presencial'; $('p-fuso').value = a.fuso || 'manaus'; $('p-sit').value = a.sit || '';
     $('p-rn').value = a.rn || ''; $('p-rp').value = a.rp || ''; $('p-rt').value = a.rt || '';
     $('p-obs').value = a.obs || '';
     $('p-del').hidden = !p; $('p-sched').hidden = !p;
@@ -1732,7 +1804,7 @@ body.sheet-open .wrap { display: none; }
       cpf2: casal ? $('p-cpf2').value.replace(/\D/g, '') : '', email2: casal ? $('p-email2').value.trim() : '',
       rel: casal ? $('p-rel').value : '', desde: casal ? $('p-desde').value.trim() : '', filhos: casal ? $('p-filhos').value.trim() : '',
       id: editingP ? editingP.id : null,
-      nome: nome, nasc: $('p-nasc').value, tel: $('p-tel').value.trim(), cpf: $('p-cpf').value.replace(/\D/g, ''), rc: $('p-rc').value.replace(/\D/g, ''), email: $('p-email').value.trim(), mod: $('p-mod').value, fuso: $('p-fuso').value,
+      nome: nome, nasc: $('p-nasc').value, tel: $('p-tel').value.trim(), cpf: $('p-cpf').value.replace(/\D/g, ''), rc: $('p-rc').value.replace(/\D/g, ''), email: $('p-email').value.trim(), mod: $('p-mod').value, fuso: $('p-fuso').value, sit: $('p-sit').value,
       rn: $('p-rn').value.trim(), rp: $('p-rp').value.trim(), rt: $('p-rt').value.trim(), obs: $('p-obs').value.trim(),
       criado: editingP ? editingP.criado : ymd(new Date()),
       prot: readProt(),
