@@ -353,6 +353,7 @@ textarea.big { min-height: 130px; font-size: 13px; }
 .grp:first-child { border-top: 0; padding-top: 0; }
 .ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .ghead b { font: 600 17px/1.2 var(--font-display); color: var(--wine); }
+.gtot { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; }
 .gsub { color: var(--muted); font-size: 12.5px; margin: 2px 0 4px; }
 .grp .srow { padding: 5px 0 5px 12px; border-top: 0; }
 .totbox { margin-top: 6px; padding: 12px 14px; background: var(--surface-2); border-radius: 14px; display: grid; gap: 6px; }
@@ -3282,7 +3283,7 @@ body.sheet-open .wrap { display: none; }
         esc(fmtBr(a.dia) + ' ' + a.hora + ' · ' + (a.snome || svcName(a.servico))) + '</small></button>' +
         '<div class="side">' + right + (inclPacote(a) ? '' : '<span class="val num">' + money(v) + '</span>') + '</div></div>';
     }).join('') : '<div class="note">Nenhuma sessão neste filtro em ' + esc(monthLabel(finMonth)) + '.</div>';
-    var G = { av: { t: 'Sessões avulsas', n: 0, pk: 0, tot: 0, rec: 0, by: {} }, pc: { t: 'Pacotes', n: 0, pk: 0, tot: 0, rec: 0, by: {} } };
+    var G = { av: { t: 'Escuta · sessões avulsas', lt: 'Total de escuta', n: 0, pk: 0, tot: 0, rec: 0, by: {} }, pc: { t: 'Planos · pacotes', lt: 'Total de pacotes (planos)', n: 0, pk: 0, tot: 0, rec: 0, by: {} } };
     all.forEach(function (a) {
       var v = +a.valor || 0, g = ehPacote(a) ? G.pc : G.av, nm = String(a.snome || svcName(a.servico)).trim(), k = nm.toLowerCase();
       g.n++; g.tot += v; if (a.pago) g.rec += v; if (v > 0) g.pk++;
@@ -3293,10 +3294,11 @@ body.sheet-open .wrap { display: none; }
     var gh = function (g, isPc) {
       if (!g.n) return '';
       var ks = Object.keys(g.by);
-      return '<div class="grp"><div class="ghead"><b>' + g.t + '</b><b class="num">' + money(g.tot) + '</b></div>' +
+      return '<div class="grp"><div class="ghead"><b>' + g.t + '</b></div>' +
         '<div class="gsub num">' + (isPc ? plur(g.pk, 'pacote', 'pacotes') + ' · ' : '') + plur(g.n, 'sessão', 'sessões') + ' · recebido ' + money(g.rec) + ' · a receber ' + money(g.tot - g.rec) + '</div>' +
         ks.map(function (k) { var r = g.by[k];
-          return '<div class="srow"><span>' + esc(r.nm) + '</span><b class="num">' + money(r.tot) + '</b><small class="num">' + (isPc ? plur(r.pk, 'pacote', 'pacotes') + ' · ' : '') + plur(r.n, 'sessão', 'sessões') + '</small><small class="num">recebido ' + money(r.rec) + '</small></div>'; }).join('') + '</div>';
+          return '<div class="srow"><span>' + esc(r.nm) + '</span><b class="num">' + money(r.tot) + '</b><small class="num">' + (isPc ? plur(r.pk, 'pacote', 'pacotes') + ' · ' : '') + plur(r.n, 'sessão', 'sessões') + '</small><small class="num">recebido ' + money(r.rec) + '</small></div>'; }).join('') +
+        '<div class="ghead gtot"><b>' + g.lt + '</b><b class="num">' + money(g.tot) + '</b></div></div>';
     };
     $('fbyserv').innerHTML = all.length
       ? gh(G.av, false) + gh(G.pc, true) +
