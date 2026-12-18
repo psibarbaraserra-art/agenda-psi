@@ -360,6 +360,24 @@ textarea.big { min-height: 130px; font-size: 13px; }
   background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; color: var(--ink); min-width: 0; font-size: 15px;
 }
 .tools input[type="text"] { flex: 1 1 200px; }
+.lemb { margin-bottom: 14px; border-left: 4px solid var(--wine); }
+.lhd { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.lhd h2 { margin: 0; }
+.lcnt { background: var(--wine); color: var(--on-wine); border-radius: 999px; font: 600 12px/1 var(--font-body); padding: 4px 10px; }
+.lcnt:empty { display: none; }
+.lform input[type="text"], .lform input[type="date"] { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; font-size: 15px; color: var(--ink); min-width: 0; }
+.lrow .lbx b { color: var(--ink); }
+.lform { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; margin-bottom: 6px; }
+@media (max-width: 560px) { .lform { grid-template-columns: 1fr 1fr; } .lform #l-txt { grid-column: 1 / -1; } }
+.lrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; margin-top: 6px; border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--rose); }
+.lrow.hoje { border-left-color: #b98a2e; background: var(--warn-bg); }
+.lrow.late { border-left-color: #b03a48; background: #f8e1e3; }
+.lrow input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--wine); }
+.lbx b { font-weight: 600; overflow-wrap: anywhere; }
+.lbx small { display: block; color: var(--muted); font-size: 12.5px; }
+.lrow.late .lbx small { color: #b03a48; font-weight: 600; }
+.lx { border: 0; background: transparent; color: var(--muted); font-size: 16px; cursor: pointer; padding: 4px 8px; }
+.lmais { margin-top: 8px; background: transparent; cursor: pointer; }
 .task { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .task .t b { font-weight: 600; overflow-wrap: anywhere; }
 .task.done .t b { text-decoration: line-through; color: var(--muted); }
@@ -424,6 +442,16 @@ body.sheet-open .wrap { display: none; }
 
   <div class="view" id="view-agenda">
   <section class="kpis" id="kpis" aria-label="Resumo"></section>
+
+  <section class="panel lemb" id="lemb" aria-label="Lembretes">
+    <div class="lhd"><h2>Lembretes</h2><span class="lcnt" id="lcnt"></span></div>
+    <form class="lform" id="lform" autocomplete="off">
+      <input type="text" id="l-txt" maxlength="120" placeholder="Escreva um lembrete e toque em Adicionar" aria-label="Novo lembrete" required>
+      <input type="date" id="l-data" aria-label="Para quando (opcional)" title="Para quando (opcional)">
+      <button class="cta" type="submit">Adicionar</button>
+    </form>
+    <div id="llist"></div>
+  </section>
 
   <div class="grid">
     <main class="panel">
@@ -1424,7 +1452,7 @@ body.sheet-open .wrap { display: none; }
   }
 
   function render() {
-    renderKpis(); renderWeek(); renderDay(); renderBanner(); renderPatients(); renderPessoal(); renderFin();
+    renderKpis(); renderWeek(); renderDay(); renderBanner(); renderPatients(); renderPessoal(); renderLembretes(); renderFin();
     $('svclist').innerHTML = svcHtml(false);
     renderOrphans();
     if (!$('poverlay').hidden) { renderPSum(); renderEvList(); renderHist(); renderPFin(); }
@@ -2369,6 +2397,39 @@ body.sheet-open .wrap { display: none; }
   $('tlist').addEventListener('click', function (e) {
     var d = e.target.closest('[data-del]'); if (!d) return;
     cremove(C.tasks, d.getAttribute('data-del')).then(function () { toast('Tarefa excluída'); });
+  });
+
+  /* ---------- lembretes na página principal (usam as mesmas tarefas da aba Pessoal) ---------- */
+  var lembTodos = false;
+  function renderLembretes() {
+    var today = ymd(new Date());
+    var pend = C.tasks.items.filter(function (x) { return !x.feito; })
+      .sort(function (a, b) { return (a.prazo || '9999').localeCompare(b.prazo || '9999') || String(a.criado || '').localeCompare(String(b.criado || '')); });
+    $('lcnt').textContent = pend.length ? pend.length + (pend.length === 1 ? ' pendente' : ' pendentes') : '';
+    var vis = lembTodos ? pend : pend.slice(0, 5);
+    $('llist').innerHTML = pend.length ? vis.map(function (x) {
+      var late = x.prazo && x.prazo < today, hoje = x.prazo === today;
+      return '<div class="lrow' + (late ? ' late' : hoje ? ' hoje' : '') + '"><input type="checkbox" data-lt="' + esc(x.id) + '" aria-label="Concluir lembrete">' +
+        '<div class="lbx"><b>' + esc(x.titulo) + '</b>' + (x.prazo ? '<small class="num">' + (late ? 'atrasado · ' : hoje ? 'hoje · ' : '') + esc(fmtBr(x.prazo).slice(0, 5)) + '</small>' : '') + '</div>' +
+        '<button type="button" class="lx" data-ld="' + esc(x.id) + '" aria-label="Excluir lembrete" title="Excluir">✕</button></div>';
+    }).join('') + (pend.length > 5 ? '<button type="button" class="lnk lmais" id="lmais">' + (lembTodos ? 'Mostrar menos' : 'Ver todos (' + pend.length + ')') + '</button>' : '')
+      : '<div class="note">Nada pendente. Escreva acima o que você não pode esquecer.</div>';
+  }
+  $('lform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = $('l-txt').value.trim(); if (!t) return;
+    csave(C.tasks, { id: null, titulo: t.slice(0, 120), cat: 'Lembrete', prazo: $('l-data').value || '', feito: false, criado: ymd(new Date()) })
+      .then(function () { $('l-txt').value = ''; $('l-data').value = ''; $('l-txt').focus(); }, function () { toast('Não foi possível salvar o lembrete.'); });
+  });
+  $('llist').addEventListener('change', function (e) {
+    var c = e.target.closest('[data-lt]'); if (!c) return;
+    var x = C.tasks.items.filter(function (i) { return i.id === c.getAttribute('data-lt'); })[0]; if (!x) return;
+    csave(C.tasks, Object.assign({}, x, { feito: true, feitoEm: ymd(new Date()) })).then(function () { toast('Lembrete concluído'); });
+  });
+  $('llist').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-ld]');
+    if (d) { cremove(C.tasks, d.getAttribute('data-ld')).then(function () { toast('Lembrete excluído'); }); return; }
+    if (e.target.closest('#lmais')) { lembTodos = !lembTodos; renderLembretes(); }
   });
 
   /* ---------- imagem das sessões para enviar ao paciente ---------- */
