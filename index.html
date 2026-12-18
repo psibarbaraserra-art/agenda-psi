@@ -190,6 +190,19 @@ button { cursor: pointer; }
 .chip.hoje { background: var(--wine); color: var(--on-wine); font-weight: 600; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .tools input[type="search"] { flex: 1 1 180px; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--ink); }
+.letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.lt { border: 1px solid var(--wine); background: transparent; color: var(--wine); border-radius: 999px; min-width: 34px; padding: 5px 11px; font: 600 13px/1 var(--font-body); cursor: pointer; }
+.lt.on { background: var(--wine); color: var(--on-wine); }
+.lhead { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; color: var(--wine); }
+.lhead span { font: 600 26px/1 var(--font-display); }
+.lhead::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--wine), transparent); opacity: .5; }
+.pat .nm { display: flex; align-items: center; gap: 12px; }
+.pat .av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--wine), #b04a63); color: var(--on-wine); font: 600 14px/1 var(--font-body); letter-spacing: .5px; }
+.pat .nt { display: block; min-width: 0; }
+.pat .wal { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pat .wal .lnk:hover { background: #6b1c2a; }
+.pat .wal .lnk { background: var(--wine); color: var(--on-wine); border-color: var(--wine); }
+.dupt { font: 600 11px/1 var(--font-body); color: var(--warn); background: var(--warn-bg); border-radius: 999px; padding: 2px 7px; vertical-align: middle; }
 .pat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
 .pat:first-child { border-top: 0; }
 .pat .nm { background: none; border: 0; padding: 0; text-align: left; min-width: 0; }
@@ -278,6 +291,17 @@ textarea.big { min-height: 130px; font-size: 13px; }
 .doc small { color: var(--muted); grid-column: 1; }
 .doc .x { grid-row: 1 / span 2; grid-column: 2; }
 .pat.dim { opacity: .55; }
+.tri { display: grid; gap: 8px; margin-bottom: 12px; }
+.trib { background: var(--surface); border: 1px solid var(--rose); border-radius: 14px; padding: 8px 12px; }
+.trib summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.trib summary::-webkit-details-marker { display: none; }
+.trib summary b { font: 600 17px/1.2 var(--font-display); color: var(--wine); }
+.trib .cnt { background: var(--wine); color: var(--on-wine); border-radius: 999px; font-size: 12px; padding: 1px 8px; }
+.orow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+.oname { display: grid; min-width: 0; }
+.oname small { color: var(--muted); font-size: 12px; }
+.obtn { display: flex; flex-wrap: wrap; gap: 6px; }
+.hb.x { padding: 4px 10px; color: var(--muted); }
 .chklist { display: grid; gap: 6px; max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--bg); }
 .chk { display: flex !important; flex-direction: row !important; gap: 8px; align-items: center; font-weight: 400; }
 .chk input { width: auto; }
@@ -419,6 +443,7 @@ body.sheet-open .wrap { display: none; }
           <button class="cta" id="newpat">Novo paciente</button>
         </div>
         <div id="orphans"></div>
+        <div id="pletters" class="letters" role="toolbar" aria-label="Filtrar pacientes por letra"></div>
         <div id="plist"></div>
       </section>
       <aside class="stackbtn">
@@ -888,6 +913,10 @@ body.sheet-open .wrap { display: none; }
       metas: ['Ampliar o autoconhecimento e a autoaceitação', 'Identificar necessidades e valores pessoais'] }
   ];
   var STATUS = { agendado: 'Agendado', confirmado: 'Confirmado', realizado: 'Realizado', faltou: 'Faltou', cancelado: 'Cancelado', remarcado: 'Remarcada' };
+  var LSTRI = 'agenda-barbara-serra-triagem-v1', triCache = {};
+  var TRI = { ocultos: [], escuta: [] };
+  try { var _t = JSON.parse(localStorage.getItem(LSTRI) || 'null'); if (_t && typeof _t === 'object') TRI = { ocultos: _t.ocultos || [], escuta: _t.escuta || [] }; } catch (e) {}
+  var triOpen = { sem: false, esc: false, oc: false };
   function inat(x) { return !!x && (x.status === 'cancelado' || x.status === 'remarcado'); }
   var WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   var HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
@@ -1174,16 +1203,23 @@ body.sheet-open .wrap { display: none; }
     }).join('');
   }
 
+  var pLetra = '';
   function renderPatients() {
     var q = ($('psearch').value || '').trim().toLowerCase();
-    var list = pats.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome); })
-      .filter(function (p) { return !q || (p.nome + ' ' + (p.n1 || '') + ' ' + (p.n2 || '')).toLowerCase().indexOf(q) > -1; });
+    var inicial = function (p) { var c = nk(p.nome).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+    var todos = pats.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); });
+    var cont = {}; todos.forEach(function (p) { var k = nk(p.nome); cont[k] = (cont[k] || 0) + 1; });
+    var letras = {}; todos.forEach(function (p) { letras[inicial(p)] = 1; });
+    if (pLetra && !letras[pLetra]) pLetra = '';
+    var list = todos.filter(function (p) { return (!q || (p.nome + ' ' + (p.n1 || '') + ' ' + (p.n2 || '')).toLowerCase().indexOf(q) > -1) && (!pLetra || inicial(p) === pLetra); });
     $('tab-pac').textContent = 'Pacientes' + (pats.length ? ' (' + pats.length + ')' : '');
+    $('pletters').innerHTML = pats.length > 6 ? '<button type="button" class="lt' + (pLetra ? '' : ' on') + '" data-l="">Todos</button>' + Object.keys(letras).sort().map(function (l) { return '<button type="button" class="lt' + (pLetra === l ? ' on' : '') + '" data-l="' + l + '">' + l + '</button>'; }).join('') : '';
     if (!pats.length) {
       $('plist').innerHTML = '<div class="note">Nenhum paciente cadastrado ainda. Cadastre aqui ou envie o link da ficha para o paciente.</div>';
     } else if (!list.length) {
       $('plist').innerHTML = '<div class="note">Nenhum paciente com esse nome.</div>';
     } else {
+      var ult = '';
       $('plist').innerHTML = list.map(function (p) {
         var sub = [], wal = '';
         if (isCasal(p)) {
@@ -1201,7 +1237,11 @@ body.sheet-open .wrap { display: none; }
           if (n) wal = '<a class="lnk" target="_blank" rel="noopener" href="https://wa.me/' + n + '">WhatsApp</a>';
         }
         sub.push(p.mod || 'Presencial');
-        return '<div class="pat"><button class="nm" data-id="' + esc(p.id) + '"><b>' + esc(p.nome) + '</b><small class="num">' + esc(sub.join(' · ')) + '</small></button>' + wal + '</div>';
+        var L = inicial(p), cab = '';
+        if (L !== ult) { ult = L; cab = '<div class="lhead"><span>' + L + '</span></div>'; }
+        var ini = nk(p.nome).split(' ').filter(Boolean); var sig = (ini[0] ? ini[0].charAt(0) : '?') + (ini.length > 1 ? ini[ini.length - 1].charAt(0) : '');
+        var dup = cont[nk(p.nome)] > 1 ? ' <span class="dupt">duplicado?</span>' : '';
+        return cab + '<div class="pat"><button class="nm" data-id="' + esc(p.id) + '"><span class="av" aria-hidden="true">' + esc(sig.toUpperCase()) + '</span><span class="nt"><b>' + esc(p.nome) + dup + '</b><small class="num">' + esc(sub.join(' · ')) + '</small></span></button><span class="wal">' + wal + '</span></div>';
       }).join('');
     }
     var bd = upcoming(60);
@@ -1600,6 +1640,7 @@ body.sheet-open .wrap { display: none; }
     b.addEventListener('click', function () { setView(b.getAttribute('data-v')); });
   });
   $('psearch').addEventListener('input', renderPatients);
+  $('pletters').addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (!b) return; pLetra = b.getAttribute('data-l'); renderPatients(); });
 
   function syncPResp() {
     var v = $('p-nasc').value;
@@ -1871,10 +1912,11 @@ body.sheet-open .wrap { display: none; }
     return JSON.stringify(o === undefined ? null : o);
   }
   function arrOf(col) { return col === 'agenda' ? appts : col === 'pacientes' ? pats : col === 'evolucoes' ? C.evols.items : C.tasks.items; }
+  function cfgDoc() { return { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA, triagem: TRI }; }
   function curMap() {
     var m = {}; COLS.forEach(function (c) { m[c] = {}; });
     ['agenda', 'pacientes', 'evolucoes', 'tarefas'].forEach(function (c) { arrOf(c).forEach(function (r) { if (r && r.id) m[c][r.id] = r; }); });
-    m.config.servicos = { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA };
+    m.config.servicos = cfgDoc();
     return m;
   }
   function loadBase() {
@@ -1895,12 +1937,13 @@ body.sheet-open .wrap { display: none; }
     if (it.c === 'config') {
       if (it.d) return;
       var o = null; try { o = JSON.parse(it.j); } catch (e) {}
+      if (o && o.triagem && typeof o.triagem === 'object') { TRI = { ocultos: Array.isArray(o.triagem.ocultos) ? o.triagem.ocultos : [], escuta: Array.isArray(o.triagem.escuta) ? o.triagem.escuta : [] }; try { localStorage.setItem(LSTRI, JSON.stringify(TRI)); } catch (e) {} try { renderOrphans(); } catch (e) {} }
       if (o && typeof o.politica === 'string' && o.politica) { POLITICA = o.politica; try { localStorage.setItem(LSPOL, POLITICA); } catch (e) {} }
       if (o && typeof o.ficha === 'string' && /^https?:\/\//i.test(o.ficha)) { FICHA = o.ficha; try { localStorage.setItem(LSFICHA, FICHA); } catch (e) {} paintFicha(); }
       if (o && typeof o.pix === 'string' && o.pix) { PIX = o.pix; try { localStorage.setItem(LSPIX, PIX); } catch (e) {} paintPix(); }
       if (o && Array.isArray(o.lista) && o.lista.length) {
         SERVICES = o.lista; try { localStorage.setItem(LSS, JSON.stringify(SERVICES)); } catch (e) {}
-        base.m.config.servicos = { j: stable({ id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA }), u: it.u };
+        base.m.config.servicos = { j: stable(cfgDoc()), u: it.u };
       }
       return;
     }
@@ -2765,22 +2808,93 @@ body.sheet-open .wrap { display: none; }
     openP(null, { nome: name }, tab || 'dados');
     toast('Este paciente ainda não tem cadastro. Preencha os dados e salve.');
   }
-  function renderOrphans() {
-    var seen = {}, miss = [];
+  /* ---------- pessoas na agenda sem cadastro: cadastrar, só escuta, ocultar ---------- */
+  function nk(n) { return String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function triSave() { try { localStorage.setItem(LSTRI, JSON.stringify(TRI)); } catch (e) {} touched(); renderOrphans(); }
+  function triGrupos() {
+    var reg = {}; pats.forEach(function (q) { reg[nk(q.nome)] = q; });
+    var g = {};
     appts.forEach(function (a) {
       if (a.tipo === 'pessoal') return;
-      var n = String(a.paciente || '').trim(), k = n.toLowerCase();
-      if (!n || seen[k] || findPat(n)) return;
-      seen[k] = 1; miss.push(n);
+      var n = String(a.paciente || '').replace(/\s+/g, ' ').trim(), k = nk(n);
+      if (!n || reg[k]) return;
+      var o = g[k] || (g[k] = { k: k, vars: {}, total: 0, ult: '', real: 0 });
+      o.vars[n] = (o.vars[n] || 0) + 1; o.total++; if (!inat(a) && a.status === 'realizado') o.real++;
+      if (a.dia > o.ult) o.ult = a.dia;
     });
-    $('orphans').innerHTML = miss.length
-      ? '<div class="banner" style="margin-bottom:10px"><b>Na agenda, sem cadastro</b>' +
-        miss.map(function (n) { return '<button class="lnk" data-nn="' + esc(n) + '">Cadastrar ' + esc(n) + '</button>'; }).join('') + '</div>'
-      : '';
+    Object.keys(g).forEach(function (k) {
+      var o = g[k], best = Object.keys(o.vars).sort(function (x, y) { return o.vars[y] - o.vars[x]; })[0]; o.nome = best;
+      var tk = k.split(' ');
+      o.sug = null;
+      pats.forEach(function (q) {
+        if (o.sug) return; var pt = nk(q.nome).split(' ');
+        var sub = tk.every(function (t) { return pt.indexOf(t) > -1; }) || pt.every(function (t) { return tk.indexOf(t) > -1; });
+        if (sub) o.sug = q;
+      });
+    });
+    Object.keys(g).forEach(function (k) {
+      var o = g[k]; if (o.sug) return; var tk = k.split(' ');
+      Object.keys(g).forEach(function (k2) {
+        if (k2 === k || o.sug) return; var o2 = g[k2], pt = k2.split(' ');
+        var sb = tk.every(function (t) { return pt.indexOf(t) > -1; }) || pt.every(function (t) { return tk.indexOf(t) > -1; });
+        if (sb && (o2.total > o.total || (o2.total === o.total && k2 < k))) o.sug = { id: '', nome: o2.nome };
+      });
+    });
+    return g;
   }
+  function triLinha(o, tipo) {
+    var info = o.total + (o.total === 1 ? ' sessão' : ' sessões') + (o.ult ? ' · última ' + fmtBr(o.ult).slice(0, 5) : '');
+    var b = '';
+    if (tipo === 'sem') {
+      if (o.sug) b += '<button type="button" class="hb ok" data-un="' + esc(o.k) + '" data-pid="' + esc(o.sug.id) + '" data-alvo="' + esc(o.sug.nome) + '">Unificar com ' + esc(o.sug.nome) + '</button>';
+      b += '<button type="button" class="hb" data-cad="' + esc(o.k) + '">Cadastrar</button><button type="button" class="hb" data-esc="' + esc(o.k) + '">Só escuta</button><button type="button" class="hb x" data-oc="' + esc(o.k) + '" title="Tirar desta lista (as sessões continuam na agenda)" aria-label="Ocultar ' + esc(o.nome) + '">✕</button>';
+    } else if (tipo === 'esc') {
+      var e = TRI.escuta.filter(function (x) { return x.k === o.k; })[0] || {}, wn = e.tel ? waNum(e.tel) : '';
+      b += (wn ? '<a class="hb" href="https://wa.me/' + wn + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '<button type="button" class="hb" data-tel="' + esc(o.k) + '">' + (e.tel ? 'Contato' : 'Anotar contato') + '</button><button type="button" class="hb" data-cad="' + esc(o.k) + '">Virou paciente</button><button type="button" class="hb x" data-vol="' + esc(o.k) + '" title="Tirar da escuta" aria-label="Tirar ' + esc(o.nome) + ' da escuta">✕</button>';
+    } else b += '<button type="button" class="hb" data-rest="' + esc(o.k) + '">Restaurar</button>';
+    return '<div class="orow"><span class="oname"><b>' + esc(o.nome) + '</b><small>' + esc(info) + (tipo === 'esc' && (TRI.escuta.filter(function (x) { return x.k === o.k; })[0] || {}).tel ? ' · ' + esc((TRI.escuta.filter(function (x) { return x.k === o.k; })[0] || {}).tel) : '') + '</small></span><span class="obtn">' + b + '</span></div>';
+  }
+  function renderOrphans() {
+    var g = triGrupos(), reg = {}; pats.forEach(function (q) { reg[nk(q.nome)] = 1; });
+    TRI.escuta = TRI.escuta.filter(function (e) { return !reg[e.k]; });
+    var esc_ = {}, oc = {}; TRI.escuta.forEach(function (e) { esc_[e.k] = e; }); TRI.ocultos.forEach(function (k) { oc[k] = 1; });
+    var sem = [], escl = [], ocl = [];
+    Object.keys(g).forEach(function (k) { var o = g[k]; if (esc_[k]) escl.push(o); else if (oc[k]) ocl.push(o); else sem.push(o); });
+    // escuta sem sessões na agenda (nome guardado) também aparece
+    TRI.escuta.forEach(function (e) { if (!g[e.k]) escl.push({ k: e.k, nome: e.nome, total: 0, ult: '' }); });
+    var porNome = function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); };
+    sem.sort(porNome); escl.sort(porNome); ocl.sort(porNome);
+    var det = function (id, aberto, titulo, corpo) { return '<details class="trib" data-tri="' + id + '"' + (aberto ? ' open' : '') + '><summary>' + titulo + '</summary>' + corpo + '</details>'; };
+    var h = '';
+    if (sem.length) h += det('sem', triOpen.sem, '<b>Na agenda, sem cadastro</b> <span class="cnt">' + sem.length + '</span>', '<div class="note" style="margin:6px 0 4px">Cadastrar = vira paciente. Só escuta = guarda em outra lista. ✕ = tira daqui (as sessões continuam na agenda).</div>' + sem.map(function (o) { return triLinha(o, 'sem'); }).join(''));
+    if (escl.length) h += det('esc', triOpen.esc, '<b>Só escuta (sem pacote)</b> <span class="cnt">' + escl.length + '</span>', escl.map(function (o) { return triLinha(o, 'esc'); }).join(''));
+    if (ocl.length) h += det('oc', triOpen.oc, '<b>Ocultos</b> <span class="cnt">' + ocl.length + '</span>', ocl.map(function (o) { return triLinha(o, 'oc'); }).join(''));
+    $('orphans').innerHTML = h ? '<div class="tri">' + h + '</div>' : '';
+    triCache = g;
+  }
+  $('orphans').addEventListener('toggle', function (e) { var d = e.target; if (d && d.getAttribute) { var id = d.getAttribute('data-tri'); if (id) triOpen[id] = d.open; } }, true);
   $('orphans').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-nn]'); if (!b) return;
-    openP(null, { nome: b.getAttribute('data-nn') }, 'dados');
+    var b = e.target.closest('button'); if (!b) return;
+    var k, o;
+    if ((k = b.getAttribute('data-cad')) != null && b.hasAttribute('data-cad')) {
+      o = triCache[k]; var nome = o ? o.nome : (TRI.escuta.filter(function (x) { return x.k === k; })[0] || {}).nome || k;
+      openP(null, { nome: nome }, 'dados'); return;
+    }
+    if (b.hasAttribute('data-esc')) { k = b.getAttribute('data-esc'); o = triCache[k]; TRI.escuta.push({ k: k, nome: o ? o.nome : k, tel: '' }); triOpen.esc = true; triSave(); toast('Guardado em "Só escuta".'); return; }
+    if (b.hasAttribute('data-oc')) { k = b.getAttribute('data-oc'); if (TRI.ocultos.indexOf(k) < 0) TRI.ocultos.push(k); triSave(); toast('Tirado da lista. As sessões continuam na agenda. Em "Ocultos" dá para restaurar.'); return; }
+    if (b.hasAttribute('data-rest')) { k = b.getAttribute('data-rest'); TRI.ocultos = TRI.ocultos.filter(function (x) { return x !== k; }); triSave(); return; }
+    if (b.hasAttribute('data-vol')) { k = b.getAttribute('data-vol'); TRI.escuta = TRI.escuta.filter(function (x) { return x.k !== k; }); triSave(); toast('Voltou para "Na agenda, sem cadastro".'); return; }
+    if (b.hasAttribute('data-tel')) {
+      k = b.getAttribute('data-tel'); var en = TRI.escuta.filter(function (x) { return x.k === k; })[0]; if (!en) return;
+      var v = window.prompt('Telefone ou WhatsApp de ' + en.nome + ' (pode deixar em branco):', en.tel || '');
+      if (v === null) return; en.tel = v.trim(); triSave(); return;
+    }
+    if (b.hasAttribute('data-un')) {
+      k = b.getAttribute('data-un'); var pt = pats.filter(function (x) { return x.id === b.getAttribute('data-pid'); })[0] || { nome: b.getAttribute('data-alvo') }; if (!pt.nome) return;
+      if (!window.confirm('Juntar todas as sessões de "' + (triCache[k] ? triCache[k].nome : k) + '" no cadastro de ' + pt.nome + '?')) return;
+      var lista = appts.filter(function (a) { return a.tipo !== 'pessoal' && nk(a.paciente) === k; });
+      Promise.all(lista.map(function (a) { return save(Object.assign({}, a, { paciente: pt.nome })); })).then(function () { renderOrphans(); toast('Sessões unificadas em ' + pt.nome + '.'); });
+    }
   });
 
   /* ciclos: sessões semanais seguidas do mesmo serviço formam um ciclo (ex.: 1 de 4) */
