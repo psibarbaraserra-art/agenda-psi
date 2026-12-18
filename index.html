@@ -195,6 +195,9 @@ button { cursor: pointer; }
 .schip b { margin-left: 4px; font-weight: 700; }
 .schip.g { border-color: var(--ok); color: var(--ok); }
 .schip.g.on { background: var(--ok); color: #fff; }
+.schip.l { border-color: #7a5aa8; color: #5b3f86; }
+.schip.l.on { background: #7a5aa8; color: #fff; }
+.sitsel.s-escuta { background: #e0d6f0; color: #4a3270; }
 .schip.a { border-color: #b98a2e; color: #8a6414; }
 .schip.a.on { background: #b98a2e; color: #fff; }
 .schip.n { border-color: var(--muted); color: var(--muted); }
@@ -592,7 +595,7 @@ body.sheet-open .wrap { display: none; }
       <select id="p-fuso"><option value="manaus">Igual ao meu (Manaus)</option><option value="brasilia">Horário de Brasília (+1h)</option><option value="acre">Horário do Acre (−1h)</option><option value="noronha">Fernando de Noronha (+2h)</option></select>
     </label>
     <label for="p-sit">Situação do atendimento
-      <select id="p-sit"><option value="">Automática (pelas sessões)</option><option value="ativo">Ativo</option><option value="pausa">Em pausa</option><option value="encerrado">Encerrado</option></select>
+      <select id="p-sit"><option value="">Automática (pelas sessões)</option><option value="ativo">Ativo</option><option value="escuta">Só escuta (sem pacote)</option><option value="pausa">Em pausa</option><option value="encerrado">Encerrado</option></select>
     </label>
     <div class="hint" style="margin:-6px 0 4px">A agenda mostra sempre o seu horário (Manaus). Ao marcar a sessão aparecem os dois horários, e a mensagem e a imagem para o paciente saem no horário dele.</div>
     <div class="resp" id="p-c2" hidden>
@@ -1241,7 +1244,7 @@ body.sheet-open .wrap { display: none; }
     var recente = ses.some(function (a) { return a.dia >= addDays(hoje, -21); }) || (p.criado && p.criado >= addDays(hoje, -30));
     var futura = ses.some(function (a) { return a.dia >= hoje && a.status !== 'realizado' && a.status !== 'faltou'; });
     var v = man || (recente ? 'ativo' : 'encerrado');
-    var nomes = { ativo: 'Ativo', pausa: 'Em pausa', encerrado: 'Encerrado' };
+    var nomes = { ativo: 'Ativo', escuta: 'Só escuta', pausa: 'Em pausa', encerrado: 'Encerrado' };
     var feitas = ses.some(function (a) { return a.status === 'realizado'; });
     return { v: v, nome: man ? nomes[man] : (recente ? 'Ativo' : 'Sem sessões recentes'), renovar: v === 'ativo' && feitas && !futura };
   }
@@ -1255,10 +1258,10 @@ body.sheet-open .wrap { display: none; }
   }
   function mesNome(ym) { var d = parse(ym + '-01'); var t = d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
   function renderPStat(todos) {
-    var cnt = { ativo: 0, pausa: 0, encerrado: 0 }, pagos = 0, pend = 0, pac = 0;
+    var cnt = { ativo: 0, escuta: 0, pausa: 0, encerrado: 0 }, pagos = 0, pend = 0, pac = 0;
     todos.forEach(function (p) { var st = sitDe(p); cnt[st.v]++; if (st.v === 'ativo') { var g = pagMes(p, pMes); if (g.c === 'ok') pagos++; else if (g.c === 'pend') pend++; else if (g.c === 'pac') pac++; } });
     var chip = function (v, t, n, cl) { return '<button type="button" class="schip ' + cl + (pSit === v ? ' on' : '') + '" data-sit-f="' + v + '">' + t + ' <b>' + n + '</b></button>'; };
-    $('pstat').innerHTML = '<div class="schips">' + chip('ativo', 'Ativos', cnt.ativo, 'g') + chip('pausa', 'Em pausa', cnt.pausa, 'a') + chip('encerrado', 'Encerrados', cnt.encerrado, 'n') + chip('', 'Todos', todos.length, 'w') + '</div>' +
+    $('pstat').innerHTML = '<div class="schips">' + chip('ativo', 'Ativos', cnt.ativo, 'g') + chip('escuta', 'Só escuta', cnt.escuta, 'l') + chip('pausa', 'Em pausa', cnt.pausa, 'a') + chip('encerrado', 'Encerrados', cnt.encerrado, 'n') + chip('', 'Todos', todos.length, 'w') + '</div>' +
       (cnt.ativo ? '<div class="mes"><button type="button" class="mnav" data-mn="-1" aria-label="Mês anterior">‹</button><b>' + esc(mesNome(pMes)) + '</b><button type="button" class="mnav" data-mn="1" aria-label="Próximo mês">›</button>' +
       '<span class="mres"><span class="mpill m-ok">' + pagos + ' pagaram</span><span class="mpill m-pend">' + pend + ' a receber</span><span class="mpill m-pac">' + pac + ' em pacote</span></span></div>' : '');
   }
@@ -1311,7 +1314,7 @@ body.sheet-open .wrap { display: none; }
         var ini = nk(p.nome).split(' ').filter(Boolean); var sig = (ini[0] ? ini[0].charAt(0) : '?') + (ini.length > 1 ? ini[ini.length - 1].charAt(0) : '');
         var dup = cont[nk(p.nome)] > 1 ? ' <span class="dupt">duplicado?</span>' : '';
         var st = sitDe(p), pg = pagMes(p, pMes);
-        var sel = '<select class="sitsel s-' + st.v + '" data-sit="' + esc(p.id) + '" aria-label="Situação de ' + esc(p.nome) + '">' + [['', st.nome + ' · auto'], ['ativo', 'Ativo'], ['pausa', 'Em pausa'], ['encerrado', 'Encerrado']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.sit || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+        var sel = '<select class="sitsel s-' + st.v + '" data-sit="' + esc(p.id) + '" aria-label="Situação de ' + esc(p.nome) + '">' + [['', st.nome + ' · auto'], ['ativo', 'Ativo'], ['escuta', 'Só escuta'], ['pausa', 'Em pausa'], ['encerrado', 'Encerrado']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.sit || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
         var pills = sel + (st.v === 'ativo' ? '<span class="mpill m-' + pg.c + '">' + esc(pg.t) + '</span>' : '') + (st.renovar ? '<span class="mpill m-ren">Renovar?</span>' : '');
         return cab + '<div class="pat"><button class="nm" data-id="' + esc(p.id) + '"><span class="av' + (st.v === 'ativo' ? ' on' : '') + '" aria-hidden="true">' + esc(sig.toUpperCase()) + '</span><span class="nt"><b>' + esc(p.nome) + dup + '</b><small class="num">' + esc(sub.join(' · ')) + '</small></span></button><span class="wal">' + wal + '</span><div class="prow2">' + pills + '</div></div>';
       }).join('');
