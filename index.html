@@ -787,6 +787,10 @@ body.sheet-open .wrap { display: none; }
     <label for="g-pol">Texto de remarcação (você pode editar)
       <textarea id="g-pol" maxlength="400"></textarea>
     </label>
+    <label for="g-ori">Outras orientações ao paciente (opcional)
+      <textarea id="g-ori" maxlength="600" placeholder="Ex.: chegue 5 minutos antes, mantenha a câmera ligada, use fones de ouvido…"></textarea>
+    </label>
+    <div class="hint">A política acima fica sempre no card. Estas orientações aparecem numa caixa separada e ficam salvas para os próximos cards.</div>
     <div class="actions">
       <div class="r">
         <button type="button" class="ghost" id="g-close">Fechar</button>
@@ -2036,7 +2040,7 @@ body.sheet-open .wrap { display: none; }
     return JSON.stringify(o === undefined ? null : o);
   }
   function arrOf(col) { return col === 'agenda' ? appts : col === 'pacientes' ? pats : col === 'evolucoes' ? C.evols.items : C.tasks.items; }
-  function cfgDoc() { return { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA, triagem: TRI }; }
+  function cfgDoc() { return { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA, orient: ORIENT, triagem: TRI }; }
   function curMap() {
     var m = {}; COLS.forEach(function (c) { m[c] = {}; });
     ['agenda', 'pacientes', 'evolucoes', 'tarefas'].forEach(function (c) { arrOf(c).forEach(function (r) { if (r && r.id) m[c][r.id] = r; }); });
@@ -2062,6 +2066,7 @@ body.sheet-open .wrap { display: none; }
       if (it.d) return;
       var o = null; try { o = JSON.parse(it.j); } catch (e) {}
       if (o && o.triagem && typeof o.triagem === 'object') { TRI = { ocultos: Array.isArray(o.triagem.ocultos) ? o.triagem.ocultos : [], escuta: Array.isArray(o.triagem.escuta) ? o.triagem.escuta : [] }; try { localStorage.setItem(LSTRI, JSON.stringify(TRI)); } catch (e) {} try { renderOrphans(); } catch (e) {} }
+      if (o && typeof o.orient === 'string') { ORIENT = o.orient; try { localStorage.setItem(LSORI, ORIENT); } catch (e) {} }
       if (o && typeof o.politica === 'string' && o.politica) { POLITICA = o.politica; try { localStorage.setItem(LSPOL, POLITICA); } catch (e) {} }
       if (o && typeof o.ficha === 'string' && /^https?:\/\//i.test(o.ficha)) { FICHA = o.ficha; try { localStorage.setItem(LSFICHA, FICHA); } catch (e) {} paintFicha(); }
       if (o && typeof o.pix === 'string' && o.pix) { PIX = o.pix; try { localStorage.setItem(LSPIX, PIX); } catch (e) {} paintPix(); }
@@ -2457,6 +2462,8 @@ body.sheet-open .wrap { display: none; }
   var LSPOL = 'agenda-barbara-serra-politica-v1';
   var POLITICA_PADRAO = 'Política de remarcação: até 2 faltas por sessão. Não é feita reposição de remarcação.';
   var POLITICA = POLITICA_PADRAO;
+  var LSORI = 'agenda-barbara-serra-orient-v1', ORIENT = '';
+  try { ORIENT = localStorage.getItem(LSORI) || ''; } catch (e) {}
   try { POLITICA = localStorage.getItem(LSPOL) || POLITICA; } catch (e) {}
   var gBlob = null, gNome = '', gTimer = null;
   function cicloImagem(nome) {
@@ -2477,7 +2484,7 @@ body.sheet-open .wrap { display: none; }
     return lin;
   }
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function desenhaImagem(nome, ciclo, politica) {
+  function desenhaImagem(nome, ciclo, politica, orient) {
     var W = 1080, PAD = 64, IW = W - PAD * 2, DISP = '"Cormorant Garamond", "Iowan Old Style", Georgia, serif', SANS = '"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif';
     var c0 = document.createElement('canvas'), m = c0.getContext('2d');
     var sess = ciclo.slice(0, 12), n = ciclo.length, pac = findPat(nome);
@@ -2490,10 +2497,13 @@ body.sheet-open .wrap { display: none; }
     m.font = '500 27px ' + SANS;
     var pol = quebra(m, politica, IW - 80), aviso = quebra(m, 'Para remarcar ou avisar uma ausência, fale comigo com antecedência pelo WhatsApp.', IW - 80);
     var yTop = 470, rowH = 112, gap = 16;
-    var hRows = sess.length * (rowH + gap);
+    var rh = function (a) { return rowH + (a.remarcadoDe ? 40 : 0); };
+    var hRows = sess.reduce(function (t, a) { return t + rh(a) + gap; }, 0);
     var hInfo = linhasInfo.length ? 40 + linhasInfo.length * 58 : 0;
     var hPol = 44 + 40 + aviso.length * 38 + 14 + pol.length * 38 + 30;
-    var H = yTop + hRows + 30 + hInfo + (hInfo ? 28 : 0) + hPol + 30 + 150;
+    var ori = []; String(orient || '').split(/\n+/).forEach(function (par) { if (par.trim()) ori = ori.concat(quebra(m, par.trim(), IW - 80)); });
+    var hOri = ori.length ? 44 + 40 + ori.length * 38 + 30 : 0;
+    var H = yTop + hRows + 30 + hInfo + (hInfo ? 28 : 0) + hPol + 30 + (hOri ? hOri + 30 : 0) + 150;
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     var x = cv.getContext('2d');
     var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fbf0ec'); g.addColorStop(1, '#f4dcd7'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -2506,14 +2516,21 @@ body.sheet-open .wrap { display: none; }
     x.fillStyle = '#7d6d70'; x.font = '500 28px ' + SANS; x.fillText(tipo + (n > 1 ? ' · ' + n + ' sessões' : ''), W / 2, 436, IW);
     var y = yTop;
     sess.forEach(function (a, i) {
+      var rowH = rh(a), cy = y + 56;
       x.fillStyle = '#fff8f6'; rr(x, PAD, y, IW, rowH, 26); x.fill(); x.strokeStyle = '#e7cfcb'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = a.status === 'realizado' ? '#4f7f63' : '#8a2f45'; x.beginPath(); x.arc(PAD + 58, y + rowH / 2, 32, 0, 7); x.fill();
-      x.fillStyle = '#fff8f6'; x.font = '700 32px ' + SANS; x.textAlign = 'center'; x.fillText(String(i + 1), PAD + 58, y + rowH / 2 + 11);
+      x.fillStyle = a.status === 'realizado' ? '#4f7f63' : '#8a2f45'; x.beginPath(); x.arc(PAD + 58, cy, 32, 0, 7); x.fill();
+      x.fillStyle = '#fff8f6'; x.font = '700 32px ' + SANS; x.textAlign = 'center'; x.fillText(String(i + 1), PAD + 58, cy + 11);
       var lp = aoPaciente(a.dia, a.hora, fz(a, pac));
       var wd = parse(lp.dia).toLocaleDateString('pt-BR', { weekday: 'long' }); wd = wd.charAt(0).toUpperCase() + wd.slice(1);
       x.textAlign = 'left'; x.fillStyle = '#2b2325'; x.font = '600 35px ' + SANS; x.fillText(wd + ', ' + fmtBr(lp.dia), PAD + 118, y + 52, IW - 300);
       x.fillStyle = '#7d6d70'; x.font = '500 29px ' + SANS; x.fillText(lp.hora + (lp.nota ? ' (' + lp.nota + ')' : '') + (a.modalidade ? ' · ' + a.modalidade : ''), PAD + 118, y + 90, IW - 300);
-      if (a.status === 'realizado') { x.textAlign = 'right'; x.fillStyle = '#4f7f63'; x.font = '600 26px ' + SANS; x.fillText('Realizada ✓', PAD + IW - 30, y + rowH / 2 + 9); }
+      if (a.remarcadoDe) {
+        var lo = aoPaciente(a.remarcadoDe, a.remarcadoHora || a.hora, fz(a, pac));
+        var wo = parse(lo.dia).toLocaleDateString('pt-BR', { weekday: 'long' });
+        x.textAlign = 'left'; x.fillStyle = '#8a2f45'; x.font = '600 25px ' + SANS;
+        x.fillText('↻ Sessão remarcada · era ' + wo + ', ' + fmtBr(lo.dia) + ' às ' + lo.hora, PAD + 118, y + 132, IW - 160);
+      }
+      if (a.status === 'realizado') { x.textAlign = 'right'; x.fillStyle = '#4f7f63'; x.font = '600 26px ' + SANS; x.fillText('Realizada ✓', PAD + IW - 30, y + 66); }
       y += rowH + gap;
     });
     y += 14;
@@ -2533,6 +2550,13 @@ body.sheet-open .wrap { display: none; }
     var yy = y + 104; aviso.forEach(function (l) { x.fillText(l, PAD + 40, yy); yy += 38; });
     yy += 14; x.fillStyle = '#7d6d70'; pol.forEach(function (l) { x.fillText(l, PAD + 40, yy); yy += 38; });
     y += hPol + 30;
+    if (ori.length) {
+      x.fillStyle = '#fff8f6'; rr(x, PAD, y, IW, hOri, 26); x.fill(); x.strokeStyle = '#e7cfcb'; x.lineWidth = 2; x.stroke();
+      x.textAlign = 'left'; x.fillStyle = '#8a2f45'; x.font = '700 34px ' + DISP; x.fillText('Orientações', PAD + 40, y + 56);
+      x.fillStyle = '#2b2325'; x.font = '500 27px ' + SANS;
+      var yo = y + 104; ori.forEach(function (l) { x.fillText(l, PAD + 40, yo); yo += 38; });
+      y += hOri + 30;
+    }
     x.strokeStyle = '#e7cfcb'; x.lineWidth = 2; x.beginPath(); x.moveTo(W / 2 - 80, y + 10); x.lineTo(W / 2 + 80, y + 10); x.stroke();
     x.textAlign = 'center'; x.fillStyle = '#8a2f45'; x.font = '700 34px ' + DISP; x.fillText('Psi Bárbara Serra Oliveira', W / 2, y + 62);
     x.fillStyle = '#7d6d70'; x.font = '500 24px ' + SANS; x.fillText('Psicóloga clínica · CRP 20/13.134 · Manaus – AM', W / 2, y + 100);
@@ -2542,14 +2566,14 @@ body.sheet-open .wrap { display: none; }
     var nome = gNome, ciclo = cicloImagem(nome);
     if (!ciclo.length) { $('g-err').textContent = 'Este paciente ainda não tem sessões agendadas.'; $('g-err').hidden = false; $('g-prev').removeAttribute('src'); gBlob = null; return; }
     $('g-err').hidden = true;
-    var cv = desenhaImagem(nome, ciclo, $('g-pol').value.trim() || POLITICA_PADRAO);
+    var cv = desenhaImagem(nome, ciclo, $('g-pol').value.trim() || POLITICA_PADRAO, $('g-ori').value);
     $('g-prev').src = cv.toDataURL('image/png');
     cv.toBlob(function (b) { gBlob = b; }, 'image/png');
   }
   function abrirImagem() {
     var nome = curName();
     if (!nome) { toast('Informe o nome do paciente.'); return; }
-    gNome = nome; gBlob = null; $('g-pol').value = POLITICA; $('gov').hidden = false;
+    gNome = nome; gBlob = null; $('g-pol').value = POLITICA; $('g-ori').value = ORIENT; $('gov').hidden = false;
     var ok = function () { atualizaImagem(); };
     try { Promise.all([document.fonts.load('700 40px "Cormorant Garamond"'), document.fonts.load('600 30px "Hanken Grotesk"')]).then(ok, ok); } catch (e) { ok(); }
   }
@@ -2559,6 +2583,11 @@ body.sheet-open .wrap { display: none; }
   $('g-pol').addEventListener('input', function () {
     POLITICA = $('g-pol').value.trim() || POLITICA_PADRAO;
     try { localStorage.setItem(LSPOL, POLITICA); } catch (e) {}
+    clearTimeout(gTimer); gTimer = setTimeout(function () { atualizaImagem(); touched(); }, 350);
+  });
+  $('g-ori').addEventListener('input', function () {
+    ORIENT = $('g-ori').value;
+    try { localStorage.setItem(LSORI, ORIENT); } catch (e) {}
     clearTimeout(gTimer); gTimer = setTimeout(function () { atualizaImagem(); touched(); }, 350);
   });
   function nomeArquivoImg() { return 'sessoes-' + gNome.split(/\s+/)[0].toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '') + '-' + ymd(new Date()) + '.png'; }
