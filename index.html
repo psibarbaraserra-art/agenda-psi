@@ -571,6 +571,7 @@ body.sheet-open .wrap { display: none; }
           <div class="btnrow">
             <button class="ghost" id="fprev" aria-label="Mês anterior">&lsaquo;</button>
             <button class="ghost" id="fnow">Este mês</button>
+            <button class="ghost" id="fdemo">Demonstrativo</button>
             <button class="ghost" id="fnext" aria-label="Próximo mês">&rsaquo;</button>
           </div>
         </div>
@@ -814,6 +815,50 @@ body.sheet-open .wrap { display: none; }
   </div>
 </div>
 
+<div class="overlay" id="rdov" hidden>
+  <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="rdttl">
+    <h2 id="rdttl">Demonstrativo de rendimentos</h2>
+    <div class="hint">Mostra só os atendimentos <b>já recebidos</b> no mês escolhido (nas clínicas, a sua parte).</div>
+    <div class="two">
+      <label for="rd-mes">Mês de referência<input id="rd-mes" type="month"></label>
+      <label for="rd-pag">Data do pagamento<input id="rd-pag" type="date"></label>
+    </div>
+    <div class="two">
+      <label for="rd-sm">Salário mínimo (R$)<input id="rd-sm" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label for="rd-inss">INSS do mês (R$)<input id="rd-inss" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    </div>
+    <div class="hint">O INSS é calculado em 11% do salário mínimo. Você pode ajustar o valor.</div>
+    <div class="lbl">Outros descontos (opcional)</div>
+    <div id="rd-outros"></div>
+    <button type="button" class="ghost" id="rd-addo">Adicionar desconto</button>
+    <details class="assbox" id="rd-dados">
+      <summary class="lbl" style="cursor:pointer">Meus dados no cabeçalho</summary>
+      <label for="rd-nome">Nome da profissional<input id="rd-nome" type="text" maxlength="80"></label>
+      <label for="rd-cpf">CPF<input id="rd-cpf" type="text" maxlength="20" inputmode="numeric"></label>
+      <label for="rd-end">Endereço<input id="rd-end" type="text" maxlength="120"></label>
+      <div class="hint">Ficam salvos só no seu aparelho e na sua sincronização. Nunca vão para o código público do site.</div>
+    </details>
+    <div class="assbox">
+      <div class="lbl">Assinatura / carimbo (opcional)</div>
+      <label class="assfile" for="rd-ass">Escolher imagem da assinatura<input id="rd-ass" type="file" accept="image/*"></label>
+      <div id="rd-assopt" hidden>
+        <label for="rd-asstam">Tamanho<input id="rd-asstam" type="range" min="40" max="160" value="100" step="5"></label>
+        <button type="button" class="ghost" id="rd-assrm">Tirar assinatura</button>
+      </div>
+      <div class="hint">A imagem é usada só neste documento e não fica guardada no app.</div>
+    </div>
+    <div class="warn" id="rd-err" hidden></div>
+    <img class="gprev" id="rd-prev" alt="Prévia do demonstrativo de rendimentos">
+    <div class="actions">
+      <div class="r">
+        <button type="button" class="ghost" id="rd-close">Fechar</button>
+        <button type="button" class="ghost" id="rd-png">Baixar imagem</button>
+        <button type="button" class="ghost" id="rd-pdf">Baixar PDF</button>
+        <button type="button" class="cta" id="rd-share">Enviar</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="dov" hidden>
   <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="dttl">
     <h2 id="dttl">Documentos com timbrado</h2>
@@ -1085,6 +1130,10 @@ body.sheet-open .wrap { display: none; }
   var CLIN = [{ id: 'essencia', nome: 'Essência', cor: '#6b7a3a', pct: 50, faixas: [{ id: 'f1', nome: 'Essência', valor: 720 }, { id: 'f2', nome: 'Social', valor: 120 }] }];
   try { var _cl = JSON.parse(localStorage.getItem(LSCL) || 'null'); if (Array.isArray(_cl)) CLIN = _cl; } catch (e) {}
   function clinSave() { try { localStorage.setItem(LSCL, JSON.stringify(CLIN)); } catch (e) {} touched(); }
+  var LSDEMO = 'agenda-barbara-serra-demo-v1';
+  var DEMO = { nome: 'Bárbara Serra Oliveira', cpf: '', end: '', email: '', tel: '', sm: 1621, inss: 178.31 };
+  try { var _dm = JSON.parse(localStorage.getItem(LSDEMO) || 'null'); if (_dm && typeof _dm === 'object') DEMO = Object.assign(DEMO, _dm); } catch (e) {}
+  function demoSave() { try { localStorage.setItem(LSDEMO, JSON.stringify(DEMO)); } catch (e) {} touched(); }
   function clinById(id) { return CLIN.filter(function (c) { return c.id === id; })[0] || null; }
   function inat(x) { return !!x && (x.status === 'cancelado' || x.status === 'remarcado'); }
   var WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -2132,7 +2181,7 @@ body.sheet-open .wrap { display: none; }
     return JSON.stringify(o === undefined ? null : o);
   }
   function arrOf(col) { return col === 'agenda' ? appts : col === 'pacientes' ? pats : col === 'evolucoes' ? C.evols.items : C.tasks.items; }
-  function cfgDoc() { return { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA, orient: ORIENT, clinicas: CLIN, triagem: TRI }; }
+  function cfgDoc() { return { id: 'servicos', lista: SERVICES, pix: PIX, ficha: FICHA, politica: POLITICA, orient: ORIENT, clinicas: CLIN, demo: DEMO, triagem: TRI }; }
   function curMap() {
     var m = {}; COLS.forEach(function (c) { m[c] = {}; });
     ['agenda', 'pacientes', 'evolucoes', 'tarefas'].forEach(function (c) { arrOf(c).forEach(function (r) { if (r && r.id) m[c][r.id] = r; }); });
@@ -2158,6 +2207,7 @@ body.sheet-open .wrap { display: none; }
       if (it.d) return;
       var o = null; try { o = JSON.parse(it.j); } catch (e) {}
       if (o && o.triagem && typeof o.triagem === 'object') { TRI = { ocultos: Array.isArray(o.triagem.ocultos) ? o.triagem.ocultos : [], escuta: Array.isArray(o.triagem.escuta) ? o.triagem.escuta : [] }; try { localStorage.setItem(LSTRI, JSON.stringify(TRI)); } catch (e) {} try { renderOrphans(); } catch (e) {} }
+      if (o && o.demo && typeof o.demo === 'object') { DEMO = Object.assign(DEMO, o.demo); try { localStorage.setItem(LSDEMO, JSON.stringify(DEMO)); } catch (e) {} }
       if (o && Array.isArray(o.clinicas)) { CLIN = o.clinicas; try { localStorage.setItem(LSCL, JSON.stringify(CLIN)); } catch (e) {} try { renderClinList(); } catch (e) {} }
       if (o && typeof o.orient === 'string') { ORIENT = o.orient; try { localStorage.setItem(LSORI, ORIENT); } catch (e) {} }
       if (o && typeof o.politica === 'string' && o.politica) { POLITICA = o.politica; try { localStorage.setItem(LSPOL, POLITICA); } catch (e) {} }
@@ -2854,9 +2904,9 @@ body.sheet-open .wrap { display: none; }
     } catch (e) { $('d-err').hidden = false; $('d-err').textContent = 'Não foi possível preparar o documento. Tente de novo.'; }
   }
   function dBlob(cv, tipo, q) { return new Promise(function (ok) { cv.toBlob(ok, tipo, q); }); }
-  async function dPdfBlob() {
-    var imgs = [];
-    for (var i = 0; i < dPages.length; i++) { var b = await dBlob(dPages[i], 'image/jpeg', 0.92); imgs.push(new Uint8Array(await b.arrayBuffer())); }
+  async function dPdfBlob(pgs) {
+    var imgs = []; pgs = pgs || dPages;
+    for (var i = 0; i < pgs.length; i++) { var b = await dBlob(pgs[i], 'image/jpeg', 0.92); imgs.push(new Uint8Array(await b.arrayBuffer())); }
     var enc = new TextEncoder(), partes = [], pos = 0, offs = [];
     function add(u) { if (typeof u === 'string') u = enc.encode(u); partes.push(u); pos += u.length; }
     function obj(n, corpo) { offs[n] = pos; add(n + ' 0 obj\n'); add(corpo); add('\nendobj\n'); }
@@ -2953,6 +3003,176 @@ body.sheet-open .wrap { display: none; }
     baixaBlob(blob, dNomeArq('pdf')); toast('PDF salvo. Anexe no WhatsApp ou e-mail.');
   });
 
+
+  /* ---------- demonstrativo de rendimentos ---------- */
+  var rdPages = [], rdAss = null, rdAssUrl = '', rdOut = [], rdBusy = 0, rdT = 0;
+  function rdMoney(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function rdLinhas(mes) {
+    var all = appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && String(a.dia).slice(0, 7) === mes; });
+    var es = { n: 0, v: 0 }, pc = { n: 0, pk: 0, v: 0 };
+    all.forEach(function (a) { var v = +a.valor || 0; if (ehPacote(a)) { pc.n++; pc.v += v; if (v > 0) pc.pk++; } else { es.n++; es.v += v; } });
+    var L = [];
+    if (es.n) L.push({ d: 'Escuta terapêutica (sessões avulsas)', r: es.n + (es.n === 1 ? ' sessão' : ' sessões'), v: es.v });
+    if (pc.n) L.push({ d: 'Planos terapêuticos (pacotes)', r: pc.pk + (pc.pk === 1 ? ' pacote recebido' : ' pacotes recebidos'), v: pc.v });
+    var cs = {}, ord = [];
+    appts.forEach(function (a) {
+      if (a.tipo !== 'clinica' || inat(a) || !a.pago || !(+a.parte > 0) || String(a.dia).slice(0, 7) !== mes) return;
+      var k = a.clinica || a.cnome; if (!cs[k]) { cs[k] = { nome: a.cnome || 'Atendimento externo', n: 0, v: 0 }; ord.push(k); }
+      cs[k].n++; cs[k].v += +a.parte || 0;
+    });
+    ord.forEach(function (k) { var c = cs[k]; L.push({ d: c.nome + ' (atendimento externo)', r: c.n + (c.n === 1 ? ' atendimento' : ' atendimentos'), v: c.v }); });
+    return L;
+  }
+  function rdDescontos() {
+    var D = [];
+    if (+DEMO.inss > 0) D.push({ c: 'D01 – INSS', d: 'INSS – Contribuinte Individual (11%)', r: 'Salário mínimo', v: +DEMO.inss });
+    rdOut.forEach(function (o, i) { var v = parseFloat(String(o.v).replace(',', '.')); if (String(o.d).trim() && v > 0) D.push({ c: 'D' + String(D.length + 1).padStart(2, '0'), d: String(o.d).trim(), r: '-', v: v }); });
+    return D;
+  }
+  function rdDia(d) { var p = d.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
+  function rdGirassol(x, cx, cy, R) {
+    x.save(); x.globalAlpha = 0.62; x.translate(cx, cy);
+    x.shadowColor = 'rgba(60,35,10,.35)'; x.shadowBlur = R * 0.22; x.shadowOffsetY = R * 0.06;
+    for (var camada = 0; camada < 2; camada++) {
+      var n = 14, off = camada ? Math.PI / n : 0, len = R * (camada ? 0.9 : 1), wd = R * 0.14;
+      for (var i = 0; i < n; i++) {
+        x.save(); x.rotate(off + i * 2 * Math.PI / n);
+        x.beginPath(); x.moveTo(0, -len * 0.3); x.quadraticCurveTo(wd * 1.5, -len * 0.62, 0, -len); x.quadraticCurveTo(-wd * 1.5, -len * 0.62, 0, -len * 0.3); x.closePath();
+        var g = x.createLinearGradient(0, -len, 0, -len * 0.3); g.addColorStop(0, camada ? '#dca020' : '#f2bd38'); g.addColorStop(1, camada ? '#b27410' : '#cf8f16');
+        x.fillStyle = g; x.fill(); x.lineWidth = R * 0.014; x.strokeStyle = 'rgba(110,64,6,.45)'; x.stroke();
+        x.beginPath(); x.moveTo(0, -len * 0.36); x.lineTo(0, -len * 0.86); x.lineWidth = R * 0.01; x.strokeStyle = 'rgba(120,70,8,.25)'; x.stroke();
+        x.restore();
+      }
+    }
+    x.shadowColor = 'transparent';
+    var cg = x.createRadialGradient(0, 0, R * 0.05, 0, 0, R * 0.42); cg.addColorStop(0, '#7a5328'); cg.addColorStop(0.6, '#4a2e14'); cg.addColorStop(1, '#2f1c0b');
+    x.beginPath(); x.arc(0, 0, R * 0.4, 0, 7); x.fillStyle = cg; x.fill();
+    x.fillStyle = 'rgba(214,168,96,.55)';
+    for (var k = 1; k < 70; k++) { var a = k * 2.39996, r = R * 0.4 * Math.sqrt(k / 70); x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, R * 0.018, 0, 7); x.fill(); }
+    var hl = x.createRadialGradient(-R * 0.15, -R * 0.2, 0, 0, 0, R * 1.05); hl.addColorStop(0, 'rgba(255,255,255,.18)'); hl.addColorStop(1, 'rgba(0,0,0,.10)');
+    x.beginPath(); x.arc(0, 0, R * 0.4, 0, 7); x.fillStyle = hl; x.fill();
+    x.restore();
+  }
+  async function rdRender() {
+    var im = await dCarregaTimbrado();
+    try { await document.fonts.load('700 30px "Hanken Grotesk"'); await document.fonts.load('400 28px "Hanken Grotesk"'); await document.fonts.load('700 58px "Cormorant Garamond"'); } catch (e) {}
+    var SANS = '"Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif', DISP = '"Cormorant Garamond", "Iowan Old Style", Georgia, serif';
+    var mes = $('rd-mes').value || finMonth, pag = $('rd-pag').value, ML = 170, LW = DOC_W - ML * 2, INK = '#2b1a1d', WINE = '#6b1c22', LINE = '#e7cfcb', SOFT = '#fbf1f0', MUT = '#7b6a6d';
+    var cv = document.createElement('canvas'); cv.width = DOC_W; cv.height = DOC_H; var x = cv.getContext('2d');
+    x.drawImage(im, 0, 0, DOC_W, DOC_H); x.textBaseline = 'alphabetic';
+    var y = 360;
+    x.textAlign = 'center'; x.fillStyle = WINE; x.font = '700 56px ' + DISP; x.fillText('DEMONSTRATIVO DE RENDIMENTOS', DOC_W / 2, y);
+    y += 44; x.fillStyle = MUT; x.font = '400 27px ' + SANS; x.fillText('Profissional autônoma · Recibo de pagamento', DOC_W / 2, y);
+    // identificação
+    var ml = monthLabel(mes); ml = ml.charAt(0).toUpperCase() + ml.slice(1);
+    var L = [['Profissional', DEMO.nome || '-'], ['Registro', 'CRP 20/13.134']]; if (DEMO.cpf) L.push(['CPF', DEMO.cpf]);
+    var R = [['Regime', 'Profissional autônoma'], ['Período de referência', ml], ['Data do pagamento', pag ? rdDia(pag) : '-']];
+    var n0 = Math.max(L.length, R.length), by = y + 44, bh = 36 + n0 * 70 + (DEMO.end ? 70 : 0);
+    x.fillStyle = SOFT; x.strokeStyle = LINE; x.lineWidth = 2; rr(x, ML, by, LW, bh, 22); x.fill(); x.stroke();
+    function par(arr, cx, w, off) { arr.forEach(function (a, i) { var yy = by + 56 + ((off || 0) + i) * 70; x.textAlign = 'left'; x.fillStyle = MUT; x.font = '600 20px ' + SANS; x.fillText(a[0].toUpperCase(), cx, yy - 8 - 14 + 14); x.fillStyle = INK; x.font = '400 28px ' + SANS; var t = quebra(x, a[1], w)[0] || ''; x.fillText(t, cx, yy + 24); }); }
+    par(L, ML + 36, 520); par(R, ML + 600, 420);
+    if (DEMO.end) par([['Endereço', DEMO.end]], ML + 36, LW - 72, n0);
+    y = by + bh + 44;
+    // tabela
+    var CW = [110, 380, 270, 160, 154], CX = [ML]; for (var q = 0; q < 4; q++) CX.push(CX[q] + CW[q]);
+    var HD = ['Código', 'Descrição', 'Referência', 'Proventos', 'Descontos'];
+    x.fillStyle = WINE; rr(x, ML, y, LW, 64, 14); x.fill();
+    HD.forEach(function (h, i) { x.fillStyle = '#fff'; x.font = '700 22px ' + SANS; x.textAlign = i > 2 ? 'right' : (i === 0 ? 'center' : 'left'); x.fillText(h, i > 2 ? CX[i] + CW[i] - 20 : (i === 0 ? CX[i] + CW[i] / 2 : CX[i] + 20), y + 41); });
+    y += 64;
+    var rows = [];
+    rdLinhas(mes).forEach(function (l, i) { rows.push({ c: String(i + 1), d: l.d, r: l.r, p: l.v, ds: null }); });
+    rdDescontos().forEach(function (dd) { rows.push({ c: dd.c.split(' ')[0], d: dd.d, r: dd.r, p: null, ds: dd.v }); });
+    if (!rows.length) rows.push({ c: '-', d: 'Sem atendimentos recebidos no mês', r: '-', p: null, ds: null });
+    var totP = 0, totD = 0, nr = rows.length, rh = Math.max(56, Math.min(80, Math.floor(430 / nr)));
+    rows.forEach(function (r, i) {
+      if (i % 2) { x.fillStyle = '#fdf7f6'; x.fillRect(ML, y, LW, rh); }
+      x.strokeStyle = LINE; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ML, y + rh); x.lineTo(ML + LW, y + rh); x.stroke();
+      if (r.p) totP += r.p; if (r.ds) totD += r.ds;
+      x.fillStyle = INK; x.font = '400 25px ' + SANS; x.textAlign = 'center'; x.fillText(r.c, CX[0] + CW[0] / 2, y + rh / 2 + 9);
+      x.textAlign = 'left';
+      var dl = quebra(x, r.d, CW[1] - 30), lh = 31, y0 = y + rh / 2 - (dl.length * lh) / 2 + 24; dl.slice(0, 2).forEach(function (l, k) { x.fillText(l, CX[1] + 20, y0 + k * lh); });
+      x.fillStyle = MUT; var rl = quebra(x, r.r, CW[2] - 30); rl.slice(0, 2).forEach(function (l, k) { x.fillText(l, CX[2] + 20, y + rh / 2 - (Math.min(rl.length, 2) * lh) / 2 + 24 + k * lh); });
+      x.fillStyle = INK; x.textAlign = 'right'; x.fillText(r.p ? rdMoney(r.p) : '-', CX[3] + CW[3] - 20, y + rh / 2 + 9); x.fillText(r.ds ? rdMoney(r.ds) : '-', CX[4] + CW[4] - 20, y + rh / 2 + 9);
+      y += rh;
+    });
+    x.fillStyle = INK; x.font = '700 26px ' + SANS; x.textAlign = 'left'; x.fillText('Totais', CX[1] + 20, y + 50);
+    x.textAlign = 'right'; x.fillText(rdMoney(totP), CX[3] + CW[3] - 20, y + 50); x.fillText(rdMoney(totD), CX[4] + CW[4] - 20, y + 50);
+    x.strokeStyle = WINE; x.lineWidth = 3; x.beginPath(); x.moveTo(ML, y + 2); x.lineTo(ML + LW, y + 2); x.stroke();
+    y += 84;
+    // líquido
+    var bw = 560, bx = ML + LW - bw;
+    x.fillStyle = WINE; rr(x, bx, y, bw, 96, 20); x.fill();
+    x.fillStyle = '#f3dede'; x.font = '600 21px ' + SANS; x.textAlign = 'left'; x.fillText('VALOR LÍQUIDO A RECEBER', bx + 32, y + 38);
+    x.fillStyle = '#fff'; x.font = '700 40px ' + SANS; x.textAlign = 'left'; x.fillText(rdMoney(totP - totD), bx + 32, y + 78);
+    y += 96;
+    // declaração
+    y += 56; x.fillStyle = INK; x.font = '400 26px ' + SANS; x.textAlign = 'left';
+    quebra(x, 'Declaro, para os devidos fins, que o presente demonstrativo representa os rendimentos mensais provenientes do exercício regular de atividade profissional autônoma e que recebi a importância líquida nele discriminada.', LW).forEach(function (l) { x.fillText(l, ML, y); y += 38; });
+    // assinatura
+    var aw = 0, ah = 0;
+    if (rdAss && rdAss.naturalWidth) { aw = Math.round(440 * (+$('rd-asstam').value || 100) / 100); ah = Math.round(aw * rdAss.naturalHeight / rdAss.naturalWidth); if (ah > 200) { aw = Math.round(aw * 200 / ah); ah = 200; } }
+    var ym = y + 8; y = ym + Math.max(120, ah + 44);
+    x.textAlign = 'center'; x.fillStyle = INK; x.font = '400 28px ' + SANS; x.fillText('Manaus, ' + dDataExt(pag || ymd(new Date())) + '.', DOC_W / 2, ym);
+    if (aw) { x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(rdAss, DOC_W / 2 - aw / 2, y - ah - 6, aw, ah); x.restore(); }
+    x.strokeStyle = WINE; x.lineWidth = 2; x.beginPath(); x.moveTo(DOC_W / 2 - 250, y); x.lineTo(DOC_W / 2 + 250, y); x.stroke();
+    x.fillStyle = INK; x.font = '600 30px ' + SANS; x.fillText(DEMO.nome || '', DOC_W / 2, y + 44); x.font = '400 26px ' + SANS; x.fillText('Psicóloga · CRP 20/13.134', DOC_W / 2, y + 82);
+    var gx = ML + LW - 80;
+    x.save(); x.globalAlpha = 0.42; rdGirassol(x, gx, 1700, 44); x.restore();
+    x.save(); x.globalAlpha = 0.4; x.fillStyle = WINE; x.font = 'italic 600 32px ' + DISP; x.textAlign = 'center'; x.fillText('Gratidão', gx, 1776); x.restore();
+    return [cv];
+  }
+  async function rdDesenha() {
+    var tk = ++rdBusy;
+    try { var pg = await rdRender(); if (tk !== rdBusy) return; rdPages = pg; $('rd-err').hidden = true; $('rd-prev').src = pg[0].toDataURL('image/jpeg', 0.75); }
+    catch (e) { $('rd-err').hidden = false; $('rd-err').textContent = 'Não foi possível preparar o demonstrativo. Tente de novo.'; }
+  }
+  function rdAgenda() { clearTimeout(rdT); rdT = setTimeout(rdDesenha, 250); }
+  function rdPintaOutros() {
+    $('rd-outros').innerHTML = rdOut.map(function (o, i) {
+      return '<div style="display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:end;margin-bottom:8px"><label>Descrição<input data-od="' + i + '" type="text" maxlength="40" value="' + esc(o.d) + '" placeholder="Ex.: Plano de saúde"></label><label>Valor (R$)<input data-ov="' + i + '" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(String(o.v)) + '"></label><button type="button" class="ghost" data-or="' + i + '" aria-label="Remover">✕</button></div>';
+    }).join('');
+  }
+  function rdLimpaAss() { rdAss = null; if (rdAssUrl) { try { URL.revokeObjectURL(rdAssUrl); } catch (e) {} rdAssUrl = ''; } $('rd-ass').value = ''; $('rd-assopt').hidden = true; }
+  function rdNomeArq(ext) { return 'demonstrativo-rendimentos-' + ($('rd-mes').value || finMonth) + '.' + ext; }
+  function abrirDemo() {
+    $('rd-mes').value = finMonth;
+    var p = finMonth.split('-'); var ult = new Date(+p[0], +p[1], 0).getDate(); $('rd-pag').value = finMonth + '-' + String(ult).padStart(2, '0');
+    $('rd-sm').value = DEMO.sm; $('rd-inss').value = DEMO.inss;
+    $('rd-nome').value = DEMO.nome || ''; $('rd-cpf').value = DEMO.cpf || ''; $('rd-end').value = DEMO.end || '';
+    $('rd-dados').open = !(DEMO.cpf && DEMO.end);
+    rdOut = []; rdPintaOutros(); rdLimpaAss(); $('rdov').hidden = false; rdDesenha();
+  }
+  $('fdemo').addEventListener('click', abrirDemo);
+  $('rd-mes').addEventListener('change', function () { var v = $('rd-mes').value; if (!v) return; var q = v.split('-'); $('rd-pag').value = v + '-' + String(new Date(+q[0], +q[1], 0).getDate()).padStart(2, '0'); rdAgenda(); });
+  $('rd-pag').addEventListener('input', rdAgenda);
+  $('rd-sm').addEventListener('input', function () { DEMO.sm = parseFloat($('rd-sm').value) || 0; DEMO.inss = Math.round(DEMO.sm * 11) / 100; $('rd-inss').value = DEMO.inss; demoSave(); rdAgenda(); });
+  $('rd-inss').addEventListener('input', function () { DEMO.inss = parseFloat($('rd-inss').value) || 0; demoSave(); rdAgenda(); });
+  [['rd-nome', 'nome'], ['rd-cpf', 'cpf'], ['rd-end', 'end']].forEach(function (m) { $(m[0]).addEventListener('input', function () { DEMO[m[1]] = $(m[0]).value.trim(); demoSave(); rdAgenda(); }); });
+  $('rd-addo').addEventListener('click', function () { rdOut.push({ d: '', v: '' }); rdPintaOutros(); });
+  $('rd-outros').addEventListener('input', function (e) { var a = e.target.getAttribute('data-od'), b = e.target.getAttribute('data-ov'); if (a !== null) rdOut[+a].d = e.target.value; if (b !== null) rdOut[+b].v = e.target.value; rdAgenda(); });
+  $('rd-outros').addEventListener('click', function (e) { var b = e.target.closest('[data-or]'); if (b) { rdOut.splice(+b.getAttribute('data-or'), 1); rdPintaOutros(); rdAgenda(); } });
+  $('rd-ass').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (rdAssUrl) { try { URL.revokeObjectURL(rdAssUrl); } catch (e) {} }
+    rdAssUrl = URL.createObjectURL(f); var im = new Image();
+    im.onload = function () { rdAss = im; $('rd-assopt').hidden = false; rdDesenha(); };
+    im.onerror = function () { rdLimpaAss(); toast('Não foi possível abrir essa imagem.'); }; im.src = rdAssUrl;
+  });
+  $('rd-asstam').addEventListener('input', rdAgenda);
+  $('rd-assrm').addEventListener('click', function () { rdLimpaAss(); rdDesenha(); });
+  $('rd-close').addEventListener('click', function () { $('rdov').hidden = true; rdLimpaAss(); });
+  $('rd-png').addEventListener('click', async function () { if (!rdPages.length) return; baixaBlob(await dBlob(rdPages[0], 'image/png'), rdNomeArq('png')); toast('Imagem salva'); });
+  $('rd-pdf').addEventListener('click', async function () { if (!rdPages.length) return; try { baixaBlob(await dPdfBlob(rdPages), rdNomeArq('pdf')); toast('PDF salvo'); } catch (e) { toast('Não foi possível gerar o PDF.'); } });
+  $('rd-share').addEventListener('click', async function () {
+    if (!rdPages.length) return;
+    var blob = await dPdfBlob(rdPages), file = null;
+    try { file = new File([blob], rdNomeArq('pdf'), { type: 'application/pdf' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Demonstrativo de rendimentos' }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    baixaBlob(blob, rdNomeArq('pdf')); toast('PDF salvo.');
+  });
+
   /* ---------- cópia de segurança ---------- */
   function lastBackup() { try { return localStorage.getItem(LSB) || ''; } catch (e) { return ''; } }
   async function shareOrDownload(name, text) {
@@ -2969,7 +3189,7 @@ body.sheet-open .wrap { display: none; }
     return 'ok';
   }
   $('backup').addEventListener('click', async function () {
-    var data = { gerado_em: new Date().toISOString(), servicos: SERVICES, clinicas: CLIN, agenda: appts, pacientes: pats, evolucoes: C.evols.items, tarefas: C.tasks.items };
+    var data = { gerado_em: new Date().toISOString(), servicos: SERVICES, clinicas: CLIN, demo: DEMO, agenda: appts, pacientes: pats, evolucoes: C.evols.items, tarefas: C.tasks.items };
     var name = 'agenda-barbara-serra-' + ymd(new Date()) + '.json', text = JSON.stringify(data, null, 2), r = 'ok';
     try {
       if (store.dl) await store.dl.save({ filename: name, data: text });
@@ -2998,6 +3218,7 @@ body.sheet-open .wrap { display: none; }
       lsSave(); plsSave(); clsSave(C.evols); clsSave(C.tasks);
       if (sv) { SERVICES = sv; try { localStorage.setItem(LSS, JSON.stringify(sv)); } catch (e) {} fillServ(); }
       if (Array.isArray(d.clinicas) && d.clinicas.length) { CLIN = d.clinicas; clinSave(); }
+      if (d.demo && typeof d.demo === 'object') { DEMO = Object.assign(DEMO, d.demo); demoSave(); }
       render();
       return Promise.resolve(n);
     }
