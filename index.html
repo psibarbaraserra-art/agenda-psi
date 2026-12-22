@@ -177,6 +177,7 @@ button { cursor: pointer; }
 .appt.s-cancelado { border-left-color: var(--line); opacity: .65; }
 .appt.s-cancelado .who b { text-decoration: line-through; }
 .paid { color: var(--ok); font-weight: 600; }
+.pend { color: #A5663F; font-weight: 600; }
 .note { color: var(--muted); font-size: 13px; padding: 14px 0; }
 
 /* lateral */
@@ -1011,7 +1012,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     </div>
     <div class="pane" id="grp-pago">
       <div class="hint" id="f-hint"></div>
-      <label class="check" for="f-pago"><input id="f-pago" type="checkbox"> Pagamento recebido</label>
+      <label for="f-pago">Pagamento<select id="f-pago"><option value="0">Pendente — ainda não pagou</option><option value="1">Recebido</option></select></label>
       <label for="f-forma">Forma de pagamento
         <select id="f-forma"><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select>
       </label>
@@ -1610,7 +1611,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + (function () { var q = a.tipo === 'pessoal' ? null : (findPat(a.paciente) || {}), l = q && aoPaciente(a.dia, a.hora, fz(a, q)); return l && l.nota ? 'paciente ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : esc(a.hora); })() + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (!inat(a) && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · <b class="remk">↻ Sessão remarcada (era ' + esc(dCurta(a.remarcadoDe)) + (a.remarcadoHora ? ' às ' + esc(a.remarcadoHora) : '') + ')</b>' : '') + (a.status === 'remarcado' ? ' · <b class="remk">↻ Remarcada para ' + esc(fmtBr(a.remarcadoPara || a.dia).slice(0, 5)) + ' às ' + esc(a.remarcadoParaHora || a.hora) + '</b>' : '') + '</small></span>' +
       '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
       ((a.status === 'agendado' || a.status === 'confirmado') && waSessao(a) ? '<b class="wa" data-wa="' + esc(a.id) + '">' + (serieDe(a).ultima ? 'Confirmar + novo ciclo' : 'Pedir confirmação') + '</b>' : '') +
-      '<span class="val num">' + (a.status === 'remarcado' ? '' : money(a.valor)) + (a.pago ? ' · <span class="paid">pago</span>' : '') + '</span></span></button>';
+      '<span class="val num">' + (a.status === 'remarcado' ? '' : money(a.valor)) + (a.pago ? ' · <span class="paid">pago</span>' : ((+a.valor > 0 && (a.status === 'agendado' || a.status === 'confirmado' || a.status === 'realizado')) ? ' · <span class="pend">pendente</span>' : '')) + '</span></span></button>';
   }
 
   function renderDay() {
@@ -1719,7 +1720,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     $('f-hora').value = a.hora;
     $('f-valor').value = a.valor == null ? 100 : a.valor;
     $('f-status').value = a.status;
-    $('f-pago').checked = !!a.pago;
+    $('f-pago').value = a.pago ? '1' : '0';
     $('f-forma').value = a.forma || 'Pix';
     $('f-obs').value = a.obs || '';
     $('f-del').hidden = !editing;
@@ -1850,7 +1851,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       a.titulo = tit; a.cat = $('f-cat').value; a.fim = $('f-fim').value; a.local = $('f-local').value.trim();
     } else {
       a.paciente = nome; a.servico = $('f-servico').value; a.snome = svcName(a.servico); a.modalidade = modality;
-      a.valor = Math.max(0, parseFloat($('f-valor').value) || 0); a.pago = $('f-pago').checked;
+      a.valor = Math.max(0, parseFloat($('f-valor').value) || 0); a.pago = $('f-pago').value === '1';
       a.forma = $('f-forma').value; a.fuso = $('f-fuso').value;
       var pf = findPat(nome); if (pf && (pf.fuso || 'manaus') !== a.fuso) { pf.fuso = a.fuso; try { psave(pf); } catch (e) {} }
       a.pagoEm = a.pago ? ((editing && editing.pagoEm) || ymd(new Date())) : '';
@@ -2659,7 +2660,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var pago = ciclo.some(function (a) { return a.pago; }), pacote = n > 1 || ehPacote(sess[0]);
     var linhasInfo = [];
     if (valor > 0) linhasInfo.push([pacote ? 'Valor do pacote' : 'Valor da sessão', money(valor)]);
-    linhasInfo.push(pago ? ['Pagamento', 'Confirmado ✓'] : (valor > 0 ? ['Chave Pix', PIX] : null));
+    if (pago) linhasInfo.push(['Pagamento', 'Confirmado ✓']); else if (valor > 0) { linhasInfo.push(['Pagamento', 'Pendente']); linhasInfo.push(['Chave Pix', PIX]); }
     linhasInfo = linhasInfo.filter(Boolean);
     m.font = '500 27px ' + SANS;
     var pol = quebra(m, politica, IW - 80), aviso = quebra(m, 'Para remarcar ou avisar uma ausência, fale comigo com antecedência pelo WhatsApp.', IW - 80);
@@ -2707,7 +2708,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       linhasInfo.forEach(function (r, i) {
         var yy = y + 52 + i * 58;
         x.textAlign = 'left'; x.fillStyle = '#73766A'; x.font = '500 28px ' + SANS; x.fillText(r[0], PAD + 40, yy);
-        x.textAlign = 'right'; x.fillStyle = '#4F5B36'; x.font = '700 ' + (r[0] === 'Chave Pix' ? 34 : 38) + 'px ' + SANS; x.fillText(r[1], PAD + IW - 40, yy, IW - 320);
+        x.textAlign = 'right'; x.fillStyle = (r[1] === 'Pendente' ? '#A5663F' : r[1].indexOf('Confirmado') === 0 ? '#4E7A5A' : '#4F5B36'); x.font = '700 ' + (r[0] === 'Chave Pix' ? 34 : 38) + 'px ' + SANS; x.fillText(r[1], PAD + IW - 40, yy, IW - 320);
       });
       y += hb + 28;
     }
