@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#6B7A4B">
-<title>Agenda Psi Bárbara Serra</title>
+<title>Agenda Psi Bárbara Oliveira</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Agenda Psi">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="app-apple-180.png">
+<link rel="apple-touch-icon" href="appb-apple-180.png">
 <script>window.AGENDA_CFG={endpoint:"https://script.google.com/macros/s/AKfycbzH-PQI7xncek8Cpi7a7GVpxbfVyukjJxyL5AzkMdCQhMtwyvl27N2H_ycPL--i4o1kmg/exec"};</script>
-<link rel="icon" type="image/png" href="app-192.png">
+<link rel="icon" type="image/png" href="appb-192.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
 /* Clínicas parceiras */
 .appt.clinica { border-left: 6px solid var(--cc, #8a5a3c) !important; background-image: linear-gradient(90deg, color-mix(in srgb, var(--cc, #8a5a3c) 16%, transparent), transparent 65%); }
@@ -463,6 +463,30 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
 #clinlist .pat .nm b{display:flex;align-items:center;gap:10px;font-size:17px;line-height:1.25;white-space:normal;word-break:normal;overflow-wrap:break-word}
 #clinlist .pat .nm small{display:block;margin:6px 0 0 24px;line-height:1.45;text-align:left}
 #clinlist .cdot{flex:none;width:14px;height:14px;min-width:14px;border-radius:50%;display:inline-block}
+.head{position:relative}
+.bell{margin-left:auto;position:relative;width:48px;height:48px;border-radius:50%;border:1.5px solid #E4DCCB;background:#FFFDF8;color:#8a6a2a;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transform-origin:50% 12%;flex:none}
+.bell[hidden]{display:none}
+.bell b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#6B7A4B;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 5px;font-weight:700}
+.bell.ring{color:#fff;background:#B08D4F;border-color:#B08D4F;animation:ring 2.4s ease-in-out infinite}
+@keyframes ring{0%,55%,100%{transform:rotate(0)}6%{transform:rotate(16deg)}12%{transform:rotate(-14deg)}18%{transform:rotate(11deg)}24%{transform:rotate(-8deg)}30%{transform:rotate(5deg)}36%{transform:rotate(-3deg)}42%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.bell.ring{animation:none}}
+.bitem{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.bitem:last-child{border:0}
+.bitem .bh{font:600 24px/1 var(--font-display);color:var(--wine-dk);min-width:62px}
+.bitem .bw{flex:1;min-width:0}
+.bitem .bw b{display:block;font-size:16px}
+.bitem .bw small{display:block;color:var(--muted);margin-top:2px}
+.bitem .bw small.al{color:#A5663F;font-weight:600}
+.bitem button{white-space:normal;text-align:center;font-size:13px;padding:8px 12px}
+.busca{margin:0 0 14px}
+.bbox{display:flex;align-items:center;gap:10px;background:#FFFDF8;border:1.5px solid #E4DCCB;border-radius:16px;padding:0 14px;color:var(--muted)}
+.bbox input{flex:1;border:0;background:transparent;padding:13px 0;font:inherit;color:var(--ink);outline:0;min-width:0}
+#b-res{margin-top:10px;background:#FFFDF8;border:1.5px solid #E4DCCB;border-radius:18px;padding:6px 16px 12px}
+#b-res .bn{font:600 20px/1.2 var(--font-display);color:var(--wine-dk);margin:12px 0 4px}
+#b-res .bs{font-size:11.5px;letter-spacing:.12em;color:var(--rose);font-weight:700;margin:8px 0 2px;text-transform:uppercase}
+.brow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 2px;font:inherit;color:var(--ink);cursor:pointer}
+.brow .d{flex:1;min-width:0}.brow .h{font-weight:700}.brow .t{font-size:11.5px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.brow .p{font-size:12px;color:#A5663F;font-weight:600}
 </style>
 </head>
 <body>
@@ -475,6 +499,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <h1>Psi Bárbara Serra Oliveira</h1>
       <p>Psicóloga clínica · CRP 20/13.134 · Manaus – AM</p>
     </div>
+    <button type="button" class="bell" id="bell" hidden aria-label="Atendimentos de hoje" title="Atendimentos de hoje">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+      <b id="bellcnt"></b>
+    </button>
   </header>
 
   <div class="tabs" role="tablist">
@@ -487,6 +515,11 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   <section class="banner" id="banner" hidden aria-label="Aniversários da semana"></section>
 
   <div class="view" id="view-agenda">
+  <section class="busca" id="busca" aria-label="Buscar paciente">
+    <div class="bbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="b-q" type="search" autocomplete="off" placeholder="Buscar paciente e ver a agenda dele" aria-label="Buscar paciente"></div>
+    <div id="b-res" hidden></div>
+  </section>
   <section class="kpis" id="kpis" aria-label="Resumo"></section>
 
   <section class="panel lemb" id="lemb" aria-label="Lembretes">
@@ -814,7 +847,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <button type="button" class="danger" id="p-del" hidden>Excluir</button>
       <div class="r">
         <button type="button" class="ghost" id="p-sched" hidden>Agendar sessão</button>
-        <button type="button" class="ghost" id="p-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="p-cancel">Fechar</button>
         <button type="submit" class="cta">Salvar</button>
       </div>
     </div>
@@ -925,6 +958,14 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   </div>
 </div>
 
+<div class="overlay" id="bellov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bellttl">
+    <h2 id="bellttl">Atendimentos de hoje</h2>
+    <div id="bell-list"></div>
+    <div class="hint" id="bell-perm" hidden><button type="button" class="lnk" id="bell-ask">Ativar avisos do aparelho</button> · só funcionam com o app aberto.</div>
+    <div class="actions"><div class="r"><button type="button" class="ghost" id="bell-close">Fechar</button></div></div>
+  </div>
+</div>
 <div class="overlay" id="ioverlay" hidden>
   <form class="sheet f" id="iform" role="dialog" aria-modal="true" aria-labelledby="ittl" autocomplete="off">
     <h2 id="ittl">Importar cadastro</h2>
@@ -934,7 +975,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <div class="warn" id="i-err" hidden></div>
     <div class="actions">
       <div class="r">
-        <button type="button" class="ghost" id="i-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="i-cancel">Fechar</button>
         <button type="submit" class="cta">Importar</button>
       </div>
     </div>
@@ -952,7 +993,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <div class="actions">
       <button type="button" class="danger" id="s-del" hidden>Excluir</button>
       <div class="r">
-        <button type="button" class="ghost" id="s-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="s-cancel">Fechar</button>
         <button type="submit" class="cta">Salvar</button>
       </div>
     </div>
@@ -1031,7 +1072,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         <button type="button" class="ghost" id="f-evol" hidden>Ficha do paciente</button>
         <button type="button" class="ghost" id="f-wa" hidden>Pedir confirmação</button>
         <button type="button" class="ghost" id="f-wa2" hidden>Pedir confirmação</button>
-        <button type="button" class="ghost" id="f-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="f-cancel">Fechar</button>
         <button type="submit" class="cta">Salvar</button>
       </div>
     </div>
@@ -1058,7 +1099,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <div class="actions">
       <button type="button" class="danger" id="c-del" hidden>Excluir</button>
       <div class="r">
-        <button type="button" class="ghost" id="c-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="c-cancel">Fechar</button>
         <button type="submit" class="cta">Salvar</button>
       </div>
     </div>
@@ -1080,7 +1121,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <div class="actions">
       <button type="button" class="danger" id="cl-del" hidden>Excluir local</button>
       <div class="r">
-        <button type="button" class="ghost" id="cl-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="cl-cancel">Fechar</button>
         <button type="submit" class="cta">Salvar</button>
       </div>
     </div>
@@ -1094,7 +1135,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <div class="note" id="rp-res"></div>
     <div class="actions">
       <div class="r">
-        <button type="button" class="ghost" id="rp-cancel">Cancelar</button>
+        <button type="button" class="ghost" id="rp-cancel">Fechar</button>
         <button type="submit" class="cta" id="rp-ok">Confirmar repasse</button>
       </div>
     </div>
@@ -1798,6 +1839,90 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   $('next').addEventListener('click', function () { sel = addDays(sel, 7); render(); });
   $('todaybtn').addEventListener('click', function () { sel = ymd(new Date()); render(); });
   $('newbtn').addEventListener('click', function () { openForm({ dia: sel }); });
+  /* ---------- sininho dos atendimentos de hoje ---------- */
+  function minHoje(a) { var p = String(a.hora || '0:0').split(':'), d = new Date(); return (+p[0] * 60 + (+p[1] || 0)) - (d.getHours() * 60 + d.getMinutes()); }
+  function bellItens() {
+    var h = ymd(new Date());
+    return appts.filter(function (a) { return ehS(a) && a.dia === h && (a.status === 'agendado' || a.status === 'confirmado'); })
+      .sort(function (x, y) { return String(x.hora).localeCompare(String(y.hora)); });
+  }
+  var avisados = {};
+  function bellNota(a) {
+    var m = minHoje(a);
+    if (m > 60) return { t: m >= 120 ? 'em ' + Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : 'em ' + m + ' min', al: false };
+    if (m > 0) return { t: 'começa em ' + m + ' min', al: true };
+    return { t: 'já passou do horário · marque como realizado', al: true };
+  }
+  function paintBellList() {
+    var it = bellItens(), el = $('bell-list'); if (!el) return;
+    el.innerHTML = it.length ? it.map(function (a) {
+      var n = bellNota(a);
+      return '<div class="bitem"><span class="bh num">' + esc(a.hora) + '</span><span class="bw"><b>' + esc(a.paciente) + '</b><small class="' + (n.al ? 'al' : '') + '">' + esc(a.modalidade || '') + ' · ' + esc(n.t) + '</small></span>' +
+        '<button type="button" class="cta" data-bdone="' + esc(a.id) + '">Marcar como realizado</button></div>';
+    }).join('') : '<div class="note">Nenhum atendimento pendente hoje.</div>';
+    var pm = $('bell-perm'); if (pm) pm.hidden = !(window.Notification && Notification.permission === 'default');
+  }
+  function paintBell() {
+    var b = $('bell'); if (!b) return;
+    var it = bellItens(); b.hidden = !it.length;
+    $('bellcnt').textContent = it.length || '';
+    b.classList.toggle('ring', it.some(function (a) { return minHoje(a) <= 60; }));
+    it.forEach(function (a) {
+      var m = minHoje(a);
+      if (m <= 60 && m > 0 && !avisados[a.id]) {
+        avisados[a.id] = 1;
+        try { if (window.Notification && Notification.permission === 'granted') new Notification('Atendimento em ' + m + ' min', { body: a.hora + ' · ' + a.paciente }); } catch (e) {}
+      }
+    });
+    if (!$('bellov').hidden) { if (it.length) paintBellList(); else $('bellov').hidden = true; }
+  }
+  var renderOrig = render;
+  render = function () { renderOrig.apply(this, arguments); try { paintBell(); } catch (e) {} };
+  $('bell').addEventListener('click', function () { paintBellList(); $('bellov').hidden = false; });
+  $('bell-close').addEventListener('click', function () { $('bellov').hidden = true; });
+  $('bell-ask').addEventListener('click', function () { try { Notification.requestPermission().then(paintBellList); } catch (e) {} });
+  $('bell-list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bdone]'); if (!b) return;
+    var a = appts.filter(function (x) { return x.id === b.getAttribute('data-bdone'); })[0]; if (!a) return;
+    b.disabled = true;
+    Promise.resolve(save(Object.assign({}, a, { status: 'realizado' }))).then(function () { paintBell(); toast('Sessão de ' + a.paciente + ' marcada como realizada'); });
+  });
+  setInterval(paintBell, 30000);
+  setTimeout(paintBell, 1500);
+
+  /* ---------- busca de paciente na tela principal ---------- */
+  function normS(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function buscaRow(a) {
+    var dt = parse(a.dia), sem = dt.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    return '<button type="button" class="brow" data-bd="' + esc(a.dia) + '"><span class="d">' + esc(sem) + ' · ' + esc(fmtBr(a.dia).slice(0, 5)) + ' · <span class="h num">' + esc(a.hora) + '</span></span>' +
+      ((!a.pago && +a.valor > 0 && a.status !== 'realizado' ? '' : '')) + (!a.pago && +a.valor > 0 && a.status !== 'faltou' ? '<span class="p">pendente</span>' : '') +
+      '<span class="t">' + esc(STATUS[a.status] || a.status) + '</span></button>';
+  }
+  function buscaPaint() {
+    var q = normS($('b-q').value.trim()), box = $('b-res');
+    if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+    var nomes = {};
+    appts.forEach(function (a) { if (ehS(a) && a.paciente && normS(a.paciente).indexOf(q) > -1) nomes[a.paciente] = 1; });
+    pats.forEach(function (p) { if (p && p.nome && normS(p.nome).indexOf(q) > -1) nomes[p.nome] = 1; });
+    var lista = Object.keys(nomes).sort(), hoje = ymd(new Date());
+    box.hidden = false;
+    if (!lista.length) { box.innerHTML = '<div class="note" style="padding:10px 0">Nenhum paciente encontrado.</div>'; return; }
+    box.innerHTML = lista.slice(0, 5).map(function (nm) {
+      var ses = appts.filter(function (a) { return ehS(a) && a.paciente === nm && !inat(a); });
+      var prox = ses.filter(function (a) { return a.dia >= hoje; }).sort(function (x, y) { return (x.dia + x.hora).localeCompare(y.dia + y.hora); });
+      var ant = ses.filter(function (a) { return a.dia < hoje; }).sort(function (x, y) { return (y.dia + y.hora).localeCompare(x.dia + x.hora); });
+      return '<div class="bn">' + esc(nm) + '</div><div class="bs">Próximos atendimentos</div>' +
+        (prox.length ? prox.slice(0, 12).map(buscaRow).join('') + (prox.length > 12 ? '<div class="note">e mais ' + (prox.length - 12) + '…</div>' : '') : '<div class="note" style="padding:6px 0">Nenhum atendimento marcado daqui para frente.</div>') +
+        (ant.length ? '<div class="bs">Últimos atendimentos</div>' + ant.slice(0, 3).map(buscaRow).join('') : '');
+    }).join('');
+  }
+  $('b-q').addEventListener('input', buscaPaint);
+  $('b-res').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bd]'); if (!b) return;
+    sel = b.getAttribute('data-bd'); $('b-q').value = ''; buscaPaint(); render();
+    try { $('dayttl').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {}
+  });
+
   $('slots').addEventListener('click', function (e) {
     var wa = e.target.closest('.wa');
     if (wa) {
@@ -3323,7 +3448,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     clearTimeout(showErr.h); showErr.h = setTimeout(function () { b.hidden = true; }, 12000);
   }
   window.addEventListener('error', function (e) { showErr('Erro na página: ' + (e && e.message)); });
-  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov'].map(function (id) { return $(id); });
+  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov'].map(function (id) { return $(id); });
   var savedY = 0;
   var mo = new MutationObserver(function () {
     var openEl = sheets.filter(function (o) { return !o.hidden; })[0];
@@ -3963,5 +4088,33 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
 })();
 </script>
 
+<script>
+/* botão voltar do aparelho fecha a janela aberta (em vez de sair do aplicativo) */
+(function () {
+  var MAP = { bellov: 'bell-close', overlay: 'f-cancel', poverlay: 'p-cancel', ioverlay: 'i-cancel', gov: 'g-close', dov: 'd-close', rdov: 'rd-close', soverlay: 's-cancel', cov: 'c-cancel', clov: 'cl-cancel', rpov: 'rp-cancel' };
+  var order = [], byBack = false, ownBack = false;
+  function g(id) { return document.getElementById(id); }
+  function sync() {
+    Object.keys(MAP).forEach(function (id) {
+      var el = g(id); if (!el) return;
+      var open = !el.hidden, i = order.indexOf(id);
+      if (open && i < 0) { order.push(id); try { history.pushState({ ov: id }, ''); } catch (e) {} }
+      else if (!open && i > -1) {
+        order.splice(i, 1);
+        if (!byBack) { ownBack = true; try { history.back(); } catch (e) { ownBack = false; } }
+      }
+    });
+  }
+  var mo = new MutationObserver(sync);
+  Object.keys(MAP).forEach(function (id) { var el = g(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); });
+  window.addEventListener('popstate', function () {
+    if (ownBack) { ownBack = false; return; }
+    var id = order[order.length - 1]; if (!id) return;
+    var b = g(MAP[id]); byBack = true;
+    if (b) b.click(); else if (g(id)) g(id).hidden = true;
+    setTimeout(function () { byBack = false; }, 0);
+  });
+})();
+</script>
 </body>
 </html>

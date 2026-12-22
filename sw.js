@@ -1,7 +1,7 @@
 // Guarda o aplicativo no aparelho para abrir mesmo sem internet.
 // Ao publicar uma versão nova, troque o número de VERSAO para o aparelho atualizar.
-const VERSAO = 'agenda-psi-v43';
-const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'app-192.png', 'app-512.png', 'app-apple-180.png'];
+const VERSAO = 'agenda-psi-v44';
+const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'appb-192.png', 'appb-512.png', 'appb-apple-180.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
