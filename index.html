@@ -33,6 +33,14 @@ body::after{display:none!important}
 #splash img{width:min(46vw,260px);height:auto;display:block}
 #splash p{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 7vh);margin:0;text-align:center;font:500 16px/1.3 'Manrope',system-ui,sans-serif;color:#4F5B36;letter-spacing:.02em}
 @media (min-width:600px){#splash img{width:min(44vmin,440px)}#splash p{font-size:20px}}
+
+.rplist{margin:6px 0 4px}
+.rprow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.rprow>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rprow small{color:var(--muted);overflow-wrap:anywhere}
+.rprow small.pend{color:#A5663F;font-weight:600}
+.rprow .ghost{flex:none;padding:6px 12px}
+#rp-dif.pend{color:#A5663F;font-weight:600}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1081,6 +1089,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <label for="f-forma">Forma de pagamento
         <select id="f-forma"><option>Pix</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select>
       </label>
+      <label for="f-pagoem" id="f-pagoeml">Data em que o paciente pagou<input id="f-pagoem" type="date"></label>
+      <div class="hint" id="f-pagoemh">Pode ser uma data anterior à sessão, se o pagamento foi antecipado. O Financeiro conta o valor no mês desta data.</div>
+      <label for="f-mesref" id="f-mesrefl">Contar no Financeiro em (opcional)<input id="f-mesref" type="month"></label>
+      <div class="hint" id="f-mesrefh">Deixe em branco para contar no mês do pagamento. Use quando o pagamento de dezembro é de um pacote de janeiro: escolha janeiro. O Demonstrativo continua usando a data real do pagamento.</div>
     </div>
     <label for="f-obs">Observações
       <textarea id="f-obs" maxlength="600" placeholder="Link da sessão online, lembretes, remarcações"></textarea>
@@ -1114,7 +1126,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <label for="c-hora">Horário<input id="c-hora" type="time" step="300" required></label>
     </div>
     <label for="c-status">Situação<select id="c-status"></select></label>
-    <label class="check" for="c-pago"><input id="c-pago" type="checkbox"> Repasse recebido</label>
+    <label class="check" for="c-pago" hidden><input id="c-pago" type="checkbox"> Repasse recebido</label>
     <label for="c-obs">Observações<textarea id="c-obs" maxlength="300"></textarea></label>
     <div class="actions">
       <button type="button" class="danger" id="c-del" hidden>Excluir</button>
@@ -1151,8 +1163,14 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   <form class="sheet f" id="rpform" role="dialog" aria-modal="true" aria-labelledby="rpttl" autocomplete="off">
     <h2 id="rpttl">Registrar repasse</h2>
     <div class="hint" id="rp-nome"></div>
-    <label for="rp-ate">Marcar como recebidos os atendimentos até<input id="rp-ate" type="date" required></label>
+    <label for="rp-ate" id="rp-atel">Marcar como recebidos os atendimentos até<input id="rp-ate" type="date" required></label>
     <div class="note" id="rp-res"></div>
+    <div class="two">
+      <label for="rp-em">Data do repasse<input id="rp-em" type="date" required></label>
+      <label for="rp-val">Valor que a clínica repassou (R$)<input id="rp-val" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+    </div>
+    <div class="note" id="rp-dif"></div>
+    <label for="rp-obs">Observação (opcional)<input id="rp-obs" type="text" maxlength="200" placeholder="Ex.: faltou um atendimento, pedir explicação"></label>
     <div class="actions">
       <div class="r">
         <button type="button" class="ghost" id="rp-cancel">Fechar</button>
@@ -1297,7 +1315,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     else if (o.tipo === 'clinica') { o.clinica = a.clinica || ''; o.cnome = a.cnome || ''; o.ccor = a.ccor || ''; o.faixa = a.faixa || ''; o.fnome = a.fnome || ''; o.prim = a.prim || ''; o.valor = +a.valor || 0; o.pct = +a.pct || 0; o.parte = +a.parte || 0; o.pago = !!a.pago; o.pagoEm = a.pagoEm || ''; }
     else {
       o.paciente = a.paciente; o.servico = a.servico; o.snome = a.snome || ''; o.modalidade = a.modalidade; o.valor = a.valor;
-      o.pago = !!a.pago; o.forma = a.forma || 'Pix'; o.pagoEm = a.pagoEm || '';
+      o.pago = !!a.pago; o.forma = a.forma || 'Pix'; o.pagoEm = a.pagoEm || ''; if (a.mesRef) o.mesRef = String(a.mesRef).slice(0, 7);
     }
     return o;
   }
@@ -1786,6 +1804,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     $('f-valor').value = a.valor == null ? 100 : a.valor;
     $('f-status').value = a.status;
     $('f-pago').value = a.pago ? '1' : '0';
+    $('f-pagoem').value = (a.pago && a.pagoEm) ? a.pagoEm : ymd(new Date()); $('f-mesref').value = a.mesRef || ''; pagoEmVis();
     $('f-forma').value = a.forma || 'Pix';
     $('f-obs').value = a.obs || '';
     $('f-del').hidden = !editing;
@@ -2003,7 +2022,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       a.valor = Math.max(0, parseFloat($('f-valor').value) || 0); a.pago = $('f-pago').value === '1';
       a.forma = $('f-forma').value; a.fuso = $('f-fuso').value;
       var pf = findPat(nome); if (pf && (pf.fuso || 'manaus') !== a.fuso) { pf.fuso = a.fuso; try { psave(pf); } catch (e) {} }
-      a.pagoEm = a.pago ? ((editing && editing.pagoEm) || ymd(new Date())) : '';
+      a.pagoEm = a.pago ? ($('f-pagoem').value || (editing && editing.pagoEm) || ymd(new Date())) : '';
+      a.mesRef = a.pago ? $('f-mesref').value : '';
     }
     if (!a.dia || !a.hora) return;
     var outras = (editing && !pes && !$('grp-allhora').hidden && $('f-allhora').checked && a.hora !== editing.hora) ? cadeiaRestante(editing) : [];
@@ -2016,7 +2036,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         if (i > 0 && !pes) {
           var sv = SERVICES.filter(function (x) { return x.id === a.servico; })[0];
           if (sv && sv.pacote) c.valor = 0;
-          c.pago = false; c.pagoEm = '';
+          c.pago = false; c.pagoEm = ''; c.mesRef = '';
         }
         lote.push(c);
       }
@@ -2032,6 +2052,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       sel = origRem ? origRem.dia : a.dia; closeForm(); render(); toast(origRem ? 'Sessão remarcada para ' + fmtBr(a.dia).slice(0, 5) + ' às ' + a.hora : outras.length ? 'Agendamento salvo · horário aplicado a mais ' + outras.length + (outras.length === 1 ? ' sessão' : ' sessões') : 'Agendamento salvo');
     }, function () { toast('Não foi possível salvar. Tente de novo.'); });
   });
+
+  function pagoEmVis() { var on = $('f-pago').value === '1'; $('f-pagoeml').hidden = !on; $('f-pagoemh').hidden = !on; $('f-mesrefl').hidden = !on; $('f-mesrefh').hidden = !on; }
+  $('f-pago').addEventListener('change', function () { if (this.value === '1' && !$('f-pagoem').value) $('f-pagoem').value = ymd(new Date()); pagoEmVis(); });
 
   /* chave Pix editável (fica no aparelho e acompanha a sincronização) */
   var LSPIX = 'agenda-barbara-serra-pix-v1', PIX = '92981135631';
@@ -3182,7 +3205,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   var rdPages = [], rdAss = null, rdAssUrl = '', rdOut = [], rdBusy = 0, rdT = 0;
   function rdMoney(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function rdLinhas(mes) {
-    var all = appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && String(a.dia).slice(0, 7) === mes; });
+    var all = appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && String(a.pagoEm || a.dia).slice(0, 7) === mes; });
     var es = { n: 0, v: 0 }, pc = { n: 0, pk: 0, v: 0 };
     all.forEach(function (a) { var v = +a.valor || 0; if (ehPacote(a)) { pc.n++; pc.v += v; if (v > 0) pc.pk++; } else { es.n++; es.v += v; } });
     var L = [];
@@ -3190,7 +3213,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     if (pc.n) L.push({ d: 'Planos terapêuticos (pacotes)', r: pc.pk + (pc.pk === 1 ? ' pacote recebido' : ' pacotes recebidos'), v: pc.v });
     var cs = {}, ord = [];
     appts.forEach(function (a) {
-      if (a.tipo !== 'clinica' || inat(a) || !a.pago || !(+a.parte > 0) || String(a.dia).slice(0, 7) !== mes) return;
+      if (a.tipo !== 'clinica' || inat(a) || !a.pago || !(+a.parte > 0) || String(a.pagoEm || a.dia).slice(0, 7) !== mes) return;
       var k = a.clinica || a.cnome; if (!cs[k]) { cs[k] = { nome: a.cnome || 'Atendimento externo', n: 0, v: 0 }; ord.push(k); }
       cs[k].n++; cs[k].v += +a.parte || 0;
     });
@@ -3468,7 +3491,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     clearTimeout(showErr.h); showErr.h = setTimeout(function () { b.hidden = true; }, 12000);
   }
   window.addEventListener('error', function (e) { showErr('Erro na página: ' + (e && e.message)); });
-  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov'].map(function (id) { return $(id); });
+  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov', 'cov', 'clov', 'rpov', 'dov', 'rdov'].map(function (id) { return $(id); }).filter(Boolean);
   var savedY = 0;
   var mo = new MutationObserver(function () {
     var openEl = sheets.filter(function (o) { return !o.hidden; })[0];
@@ -3675,7 +3698,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       '<div class="kpi"><span>Sessões</span><b class="num">' + list.length + '</b></div>';
     $('pf-list').innerHTML = list.length ? list.map(function (a) {
       var v = +a.valor || 0;
-      var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + '</span>'
+      var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + '</span>'
         : (v > 0 ? '<button type="button" class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : (inclPacote(a) ? '' : '<span class="pill">Sem valor</span>'));
       return '<div class="pat"><div class="nm"><b class="num">' + esc(fmtBr(a.dia) + ' ' + a.hora) + '</b><small>' + esc(a.snome || svcName(a.servico)) + '</small></div>' +
         '<div class="side">' + right + '<span class="val num">' + money(v) + '</span></div></div>';
@@ -3777,28 +3800,35 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   /* ---------- financeiro ---------- */
   function monthLabel(m) { var p = m.split('-'); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); }
   function shiftMonth(m, n) { var p = m.split('-'); var d = new Date(+p[0], +p[1] - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  /* Financeiro pelo mês do RECEBIMENTO: pago conta no mês da data do pagamento; não pago só vira "a receber" depois que a data da sessão passou. */
+  function finRef(a) {
+    if (a.pago) return String(a.mesRef || a.pagoEm || a.dia).slice(0, 7);
+    return String(a.dia) <= ymd(new Date()) ? String(a.dia).slice(0, 7) : '';
+  }
   function renderFin() {
     $('finlabel').textContent = monthLabel(finMonth);
     var all = appts.filter(function (a) { return ehS(a) && !inat(a) && String(a.dia).slice(0, 7) === finMonth; })
       .sort(function (a, b) { return (a.dia + a.hora).localeCompare(b.dia + b.hora); });
+    var allF = appts.filter(function (a) { return ehS(a) && !inat(a) && finRef(a) === finMonth; });
     var rec = 0, pen = 0;
-    all.forEach(function (a) { var v = +a.valor || 0; if (a.pago) rec += v; else pen += v; });
+    allF.forEach(function (a) { var v = +a.valor || 0; if (a.pago) rec += v; else pen += v; });
     var cl = appts.filter(function (a) { return a.tipo === 'clinica' && !inat(a) && String(a.dia).slice(0, 7) === finMonth; })
       .sort(function (a, b) { return (a.dia + a.hora).localeCompare(b.dia + b.hora); });
-    cl.forEach(function (a) { var v = +a.parte || 0; if (a.pago) rec += v; else pen += v; });
+    var clF = appts.filter(function (a) { return a.tipo === 'clinica' && !inat(a) && finRef(a) === finMonth; });
+    clF.forEach(function (a) { var v = +a.parte || 0; if (a.pago) rec += v; else pen += v; });
     renderClinList();
     $('fkpis').innerHTML =
-      '<div class="kpi"><span>Recebido</span><b class="num">' + money(rec) + '</b><small>no mês</small></div>' +
-      '<div class="kpi"><span>A receber</span><b class="num">' + money(pen) + '</b><small>no mês</small></div>' +
-      '<div class="kpi"><span>Total</span><b class="num">' + money(rec + pen) + '</b><small>previsto</small></div>' +
+      '<div class="kpi"><span>Recebido</span><b class="num">' + money(rec) + '</b><small>pago neste mês</small></div>' +
+      '<div class="kpi"><span>A receber</span><b class="num">' + money(pen) + '</b><small>sessões já feitas</small></div>' +
+      '<div class="kpi"><span>Total</span><b class="num">' + money(rec + pen) + '</b><small>recebido + a receber</small></div>' +
       '<div class="kpi"><span>Sessões</span><b class="num">' + (all.length + cl.length) + '</b><small>no mês</small></div>';
     var list = all.filter(function (a) {
       if (finFilter === 'pagas') return !!a.pago;
-      if (finFilter === 'pendentes') return !a.pago && !inclPacote(a);   // sessão de pacote já pago não é pendência
+      if (finFilter === 'pendentes') return !a.pago && !inclPacote(a) && String(a.dia) <= ymd(new Date());   // sessão de pacote já pago e sessão futura não são pendência
       return true;
     });
     var clinRows = (function () {
-      var cr = cl.filter(function (a) { return finFilter === 'pagas' ? !!a.pago : (finFilter === 'pendentes' ? !a.pago : true); });
+      var cr = cl.filter(function (a) { return finFilter === 'pagas' ? !!a.pago : (finFilter === 'pendentes' ? (!a.pago && String(a.dia) <= ymd(new Date())) : true); });
       if (!cr.length) return '';
       return '<div class="hint" style="margin:14px 0 4px">Atendimentos externos</div>' + cr.map(function (a) {
         var right = !(a.parte > 0) ? '<span class="pill">Sem repasse</span>' : a.pago ? '<span class="pill paidp">Recebido' + (a.pagoEm ? ' · ' + esc(fmtBr(a.pagoEm).slice(0, 5)) : '') + '</span>' : '<button class="lnk" data-cpay="' + esc(a.id) + '">Marcar recebido</button>';
@@ -3809,14 +3839,14 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     })();
     $('flist').innerHTML = list.length ? list.map(function (a) {
       var v = +a.valor || 0;
-      var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + '</span>'
+      var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + '</span>'
         : (v > 0 ? '<button class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : (inclPacote(a) ? '' : '<span class="pill">Sem valor</span>'));
       return '<div class="pat' + (inclPacote(a) ? ' dim' : '') + '"><button class="nm" data-id="' + esc(a.id) + '"><b>' + esc(a.paciente) + '</b><small class="num">' +
         esc(fmtBr(a.dia) + ' ' + a.hora + ' · ' + (a.snome || svcName(a.servico))) + '</small></button>' +
         '<div class="side">' + right + (inclPacote(a) ? '' : '<span class="val num">' + money(v) + '</span>') + '</div></div>';
     }).join('') + clinRows : (clinRows || '<div class="note">Nenhuma sessão neste filtro em ' + esc(monthLabel(finMonth)) + '.</div>');
     var G = { av: { t: 'Escuta · sessões avulsas', lt: 'Total de escuta', n: 0, pk: 0, tot: 0, rec: 0, by: {} }, pc: { t: 'Planos · pacotes', lt: 'Total de pacotes (planos)', n: 0, pk: 0, tot: 0, rec: 0, by: {} } };
-    all.forEach(function (a) {
+    allF.forEach(function (a) {
       var v = +a.valor || 0, g = ehPacote(a) ? G.pc : G.av, nm = String(a.snome || svcName(a.servico)).trim(), k = nm.toLowerCase();
       g.n++; g.tot += v; if (a.pago) g.rec += v; if (v > 0) g.pk++;
       var r = g.by[k] = g.by[k] || { nm: nm, n: 0, pk: 0, tot: 0, rec: 0 };
@@ -3832,10 +3862,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           return '<div class="srow"><span>' + esc(r.nm) + '</span><b class="num">' + money(r.tot) + '</b><small class="num">' + (isPc ? plur(r.pk, 'pacote', 'pacotes') + ' · ' : '') + plur(r.n, 'sessão', 'sessões') + '</small><small class="num">recebido ' + money(r.rec) + '</small></div>'; }).join('') +
         '<div class="ghead gtot"><b>' + g.lt + '</b><b class="num">' + money(g.tot) + '</b></div></div>';
     };
-    $('fbyserv').innerHTML = (all.length || cl.length)
-      ? gh(G.av, false) + gh(G.pc, true) + clinGroups(cl) +
+    $('fbyserv').innerHTML = (all.length || cl.length || allF.length || clF.length)
+      ? gh(G.av, false) + gh(G.pc, true) + clinGroups(clF) +
         '<div class="totbox"><div><span>Recebido</span><b class="num">' + money(rec) + '</b></div><div><span>A receber</span><b class="num">' + money(pen) + '</b></div>' +
-        '<div class="fim"><span>Total do mês</span><b class="num">' + money(rec + pen) + '</b></div></div>'
+        '<div class="fim"><span>Total (recebido + a receber)</span><b class="num">' + money(rec + pen) + '</b></div></div>'
       : '<div class="note">Sem sessões no mês.</div>';
     $('svclist-fin').innerHTML = svcHtml(true);
   }
@@ -3983,11 +4013,22 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var nome = $('cl-nome').value.trim(); if (!nome) return;
     var fx = clFx.filter(function (f) { return String(f.nome).trim() && !isNaN(parseFloat(f.valor)); }).map(function (f) { return { id: f.id, nome: String(f.nome).trim(), valor: Math.max(0, parseFloat(f.valor)) }; });
     if (!fx.length) { toast('Informe ao menos um tipo de atendimento com valor.'); return; }
-    var o = { id: clEditing ? clEditing.id : 'c' + Date.now().toString(36), nome: nome, cor: $('cl-cor').value || '#8a5a3c', pct: Math.min(100, Math.max(0, parseFloat($('cl-pct').value) || 0)), faixas: fx };
+    var o = { id: clEditing ? clEditing.id : 'c' + Date.now().toString(36), nome: nome, cor: $('cl-cor').value || '#8a5a3c', pct: Math.min(100, Math.max(0, parseFloat($('cl-pct').value) || 0)), faixas: fx, repasses: (clEditing && clEditing.repasses) || [] };
     CLIN = clEditing ? CLIN.map(function (c) { return c.id === o.id ? o : c; }) : CLIN.concat([o]);
     clinSave(); closeClinEd(); render(); toast('Local salvo.');
   });
 
+  function repList(cid) {
+    var c = clinById(cid); if (!c || !c.repasses) return '';
+    var l = c.repasses.filter(function (r) { return String(r.em || '').slice(0, 7) === finMonth; }).sort(function (a, b) { return a.em < b.em ? 1 : -1; });
+    if (!l.length) return '';
+    return '<div class="rplist"><div class="gsub">Repasses registrados neste mês</div>' + l.map(function (r) {
+      var d = Math.round((r.esperado - r.recebido) * 100) / 100;
+      return '<div class="rprow"><div><b class="num">' + money(r.recebido) + '</b> <small>em ' + esc(fmtBr(r.em)) + ' · ' + r.n + (r.n === 1 ? ' atend.' : ' atend.') + '</small>' +
+        '<small class="' + (d > 0.004 ? 'pend' : '') + '">' + (d > 0.004 ? 'esperado ' + money(r.esperado) + ' · faltou ' + money(d) : (d < -0.004 ? 'esperado ' + money(r.esperado) + ' · a mais ' + money(-d) : 'valor completo ✓')) + '</small>' +
+        (r.obs ? '<small>' + esc(r.obs) + '</small>' : '') + '</div><button type="button" class="ghost" data-rpe="' + esc(cid + '|' + r.id) + '">Editar</button></div>';
+    }).join('') + '</div>';
+  }
   function clinGroups(cl) {
     if (!cl.length) return '';
     var gs = {}, ord = [];
@@ -4005,23 +4046,66 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           return '<div class="srow"><span>' + esc(fk) + '</span><b class="num">' + (f.pt > 0 ? money(f.pt) : '—') + '</b><small class="num">' + f.n + (f.n === 1 ? ' atendimento' : ' atendimentos') + (f.br > 0 ? ' · bruto ' + money(f.br) : '') + '</small><small class="num">' + (f.pt > 0 ? 'sua parte' : 'sem remuneração') + '</small></div>'; }).join('') +
         '<div class="ghead gtot"><b>Total de ' + esc(g.nome) + (g.pt > 0 ? ' (sua parte)' : '') + '</b><b class="num">' + (g.pt > 0 ? money(g.pt) : g.n + (g.n === 1 ? ' atendimento' : ' atendimentos')) + '</b></div>' +
         (g.br > 0 ? '<div class="gsub num">bruto do local ' + money(g.br) + '</div>' : '') +
+        repList(g.id) +
         (g.id && g.pt > 0 ? '<button type="button" class="ghost" data-rp="' + esc(g.id) + '" style="margin-top:4px">Registrar repasse</button>' : '') + '</div>';
     }).join('');
   }
+  var rpEdit = null, rpValTocado = false;
   function rpPend() { var ate = $('rp-ate').value; return appts.filter(function (a) { return a.tipo === 'clinica' && a.clinica === rpClin && !a.pago && (+a.parte > 0) && !inat(a) && a.status !== 'faltou' && a.dia <= ate; }); }
-  function rpPaint() { var l = rpPend(), t = l.reduce(function (s, a) { return s + (+a.parte || 0); }, 0); $('rp-res').textContent = l.length ? l.length + (l.length === 1 ? ' atendimento' : ' atendimentos') + ' · sua parte ' + money(t) : 'Nenhum atendimento pendente até esta data.'; $('rp-ok').disabled = !l.length; }
+  function rpEsperado(l) { return Math.round(l.reduce(function (t, a) { return t + (+a.parte || 0); }, 0) * 100) / 100; }
+  function rpDif(esp) {
+    var v = parseFloat($('rp-val').value), el = $('rp-dif');
+    if (isNaN(v)) { el.textContent = ''; el.className = 'note'; return; }
+    var d = Math.round((esp - v) * 100) / 100;
+    if (d > 0.004) { el.className = 'note pend'; el.textContent = 'Esperado ' + money(esp) + ' · faltou ' + money(d) + ' (fica registrado para você conferir depois).'; }
+    else if (d < -0.004) { el.className = 'note'; el.textContent = 'Esperado ' + money(esp) + ' · a clínica repassou ' + money(-d) + ' a mais.'; }
+    else { el.className = 'note'; el.textContent = 'Esperado ' + money(esp) + ' · valor completo.'; }
+  }
+  function rpPaint() {
+    if (rpEdit) return;
+    var l = rpPend(), t = rpEsperado(l);
+    $('rp-res').textContent = l.length ? l.length + (l.length === 1 ? ' atendimento' : ' atendimentos') + ' · sua parte ' + money(t) : 'Nenhum atendimento pendente até esta data.';
+    if (!rpValTocado) $('rp-val').value = l.length ? t.toFixed(2) : '';
+    rpDif(t); $('rp-ok').disabled = !l.length;
+  }
+  function rpAbrir() { $('rpov').hidden = false; }
   $('fbyserv').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-rp]'); if (!b) return;
+    var b = e.target.closest('[data-rp]'), be = e.target.closest('[data-rpe]');
+    if (be) {
+      var pr = be.getAttribute('data-rpe').split('|'), cc = clinById(pr[0]), rr = cc && (cc.repasses || []).filter(function (x) { return x.id === pr[1]; })[0];
+      if (!rr) return;
+      rpEdit = { cid: pr[0], rid: pr[1] }; rpClin = pr[0];
+      $('rpttl').textContent = 'Editar repasse'; $('rp-nome').textContent = cc.nome + ' · ' + rr.n + (rr.n === 1 ? ' atendimento' : ' atendimentos') + ' · esperado ' + money(rr.esperado);
+      $('rp-atel').hidden = true; $('rp-ate').required = false; $('rp-res').textContent = '';
+      $('rp-em').value = rr.em; $('rp-val').value = (+rr.recebido).toFixed(2); $('rp-obs').value = rr.obs || ''; rpDif(+rr.esperado); $('rp-ok').disabled = false; $('rp-ok').textContent = 'Salvar';
+      rpAbrir(); return;
+    }
+    if (!b) return;
+    rpEdit = null; rpValTocado = false;
     rpClin = b.getAttribute('data-rp'); var c = clinById(rpClin);
-    $('rp-nome').textContent = (c ? c.nome : 'Clínica') + ' · o repasse é registrado com a data de hoje.'; $('rp-ate').value = ymd(new Date()); rpPaint(); $('rpov').hidden = false;
+    $('rpttl').textContent = 'Registrar repasse'; $('rp-atel').hidden = false; $('rp-ate').required = true; $('rp-ok').textContent = 'Confirmar repasse';
+    $('rp-nome').textContent = (c ? c.nome : 'Clínica') + ' · anote quanto a clínica realmente repassou.';
+    $('rp-ate').value = ymd(new Date()); $('rp-em').value = ymd(new Date()); $('rp-obs').value = ''; rpPaint(); rpAbrir();
   });
   $('rp-ate').addEventListener('input', rpPaint);
+  $('rp-val').addEventListener('input', function () { rpValTocado = true; rpDif(rpEdit ? +((clinById(rpEdit.cid).repasses || []).filter(function (x) { return x.id === rpEdit.rid; })[0] || {}).esperado || 0 : rpEsperado(rpPend())); });
   $('rp-cancel').addEventListener('click', function () { $('rpov').hidden = true; });
   $('rpov').addEventListener('click', function (e) { if (e.target === $('rpov')) $('rpov').hidden = true; });
   $('rpform').addEventListener('submit', function (e) {
     e.preventDefault();
-    var l = rpPend(), hoje = ymd(new Date());
-    Promise.all(l.map(function (a) { return save(Object.assign({}, a, { pago: true, pagoEm: hoje })); })).then(function () { $('rpov').hidden = true; toast('Repasse registrado: ' + l.length + (l.length === 1 ? ' atendimento.' : ' atendimentos.')); });
+    var val = Math.max(0, Math.round((parseFloat($('rp-val').value) || 0) * 100) / 100), em = $('rp-em').value || ymd(new Date()), obs = $('rp-obs').value.trim();
+    var c = clinById(rpClin); if (!c) return;
+    if (rpEdit) {
+      c.repasses = (c.repasses || []).map(function (x) { return x.id === rpEdit.rid ? Object.assign({}, x, { em: em, recebido: val, obs: obs }) : x; });
+      clinSave(); $('rpov').hidden = true; rpEdit = null; renderFin(); toast('Repasse atualizado.'); return;
+    }
+    var l = rpPend(), esp = rpEsperado(l);
+    if (!l.length) return;
+    Promise.all(l.map(function (a) { return save(Object.assign({}, a, { pago: true, pagoEm: em })); })).then(function () {
+      c.repasses = (c.repasses || []).concat([{ id: 'r' + Date.now().toString(36), em: em, ate: $('rp-ate').value, n: l.length, esperado: esp, recebido: val, obs: obs, ids: l.map(function (a) { return a.id; }) }]);
+      clinSave(); $('rpov').hidden = true; renderFin();
+      toast('Repasse registrado: ' + l.length + (l.length === 1 ? ' atendimento' : ' atendimentos') + (esp - val > 0.004 ? ' · faltou ' + money(esp - val) : '') + '.');
+    });
   });
 
   /* ---------- protocolos: modelos e documentos ---------- */
