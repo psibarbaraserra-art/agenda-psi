@@ -45,6 +45,11 @@ body::after{display:none!important}
 .gsub.pend{color:#A5663F;font-weight:600}
 .rpdet{margin-top:10px;font-size:13px}.rpdet summary{cursor:pointer;color:var(--muted);padding:4px 0}.srow small.pend{color:#A5663F;font-weight:600}
 .mpill[data-ren]{border:0;font:inherit;cursor:pointer}
+.planobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card,#fffdf6);border:1.5px solid var(--gold,#B08D4F);border-radius:12px;padding:8px 10px;margin:8px 0}
+.planobar>span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.planobar .seg{flex:1;min-width:190px}
+.plchip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;background:#EFE7D3;color:#4F5B36;cursor:pointer}
+.plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -670,8 +675,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         </div>
         <div class="kpis" id="fkpis"></div>
         <div class="tabs" id="ffilters" style="margin:14px 0 6px">
-          <button class="tab" data-f="pagas" aria-selected="true">Recebidas</button>
+          <button class="tab" data-f="todas" aria-selected="true">Todas</button>
           <button class="tab" data-f="pendentes" aria-selected="false">Pendentes</button>
+          <button class="tab" data-f="pagas" aria-selected="false">Pagas</button>
         </div>
         <div id="flist"></div>
       </section>
@@ -718,6 +724,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <button type="button" class="stab" data-p="fin" aria-selected="false">Financeiro</button>
     </div>
     <div class="sum" id="p-sum"></div>
+    <div class="planobar"><span>Serviço do paciente</span><div class="seg" id="p-plano"><button type="button" data-pl="escuta" aria-pressed="false">Escuta</button><button type="button" data-pl="pacote" aria-pressed="false">Pacote</button></div></div>
     <div class="imgrow"><button type="button" class="ghost" id="p-img">Imagem das sessões para enviar</button> <button type="button" class="ghost" id="p-doc">Documentos com timbrado</button></div>
     <div class="pane" id="pane-dados">
     <label for="p-tipo">Tipo de atendimento
@@ -1054,7 +1061,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <label for="f-paciente">Paciente
       <input id="f-paciente" type="text" maxlength="80" list="plist-dl" placeholder="Nome do paciente ou do casal" required>
     </label>
-    <label for="f-servico">Serviço
+    <div class="planobar"><span>Serviço do paciente</span><div class="seg" id="f-plano"><button type="button" data-pl="escuta" aria-pressed="false">Escuta</button><button type="button" data-pl="pacote" aria-pressed="false">Pacote</button></div></div>
+    <label for="f-servico">Valor padrão (tabela de serviços)
       <select id="f-servico"></select>
     </label>
     <div>
@@ -1278,7 +1286,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   var editingS = null;
   var sDelArmed = false;
   var finMonth = ymd(new Date()).slice(0, 7);
-  var finFilter = 'pagas';
+  var finFilter = 'todas';
   var sel = ymd(new Date());
   var editing = null;
   var modality = 'Presencial';
@@ -1378,7 +1386,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function plsSave() { try { localStorage.setItem(LSP, JSON.stringify(pats)); } catch (e) {} touched(); }
   function pstrip(p) {
     return { nome: p.nome, nasc: p.nasc || '', tel: p.tel || '', email: p.email || '', mod: p.mod || 'Presencial', fuso: p.fuso || 'manaus', sit: p.sit || '',
-      tipo: p.tipo === 'casal' ? 'casal' : 'individual', n1: p.n1 || '', n2: p.n2 || '', nasc2: p.nasc2 || '', tel2: p.tel2 || '', cpf2: p.cpf2 || '', email2: p.email2 || '', rel: p.rel || '', desde: p.desde || '', filhos: p.filhos || '',
+      tipo: p.tipo === 'casal' ? 'casal' : 'individual', plano: (p.plano === 'escuta' || p.plano === 'pacote') ? p.plano : '', n1: p.n1 || '', n2: p.n2 || '', nasc2: p.nasc2 || '', tel2: p.tel2 || '', cpf2: p.cpf2 || '', email2: p.email2 || '', rel: p.rel || '', desde: p.desde || '', filhos: p.filhos || '',
       cpf: p.cpf || '', rc: p.rc || '', rn: p.rn || '', rp: p.rp || '', rt: p.rt || '', obs: p.obs || '', criado: p.criado || ymd(new Date()), prot: p.prot || {}, fin: p.fin || {} };
   }
   function psave(p) {
@@ -1611,7 +1619,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         var dup = cont[nk(p.nome)] > 1 ? ' <span class="dupt">duplicado?</span>' : '';
         var st = sitDe(p), pg = pagMes(p, pMes);
         var sel = '<select class="sitsel s-' + st.v + '" data-sit="' + esc(p.id) + '" aria-label="Situação de ' + esc(p.nome) + '">' + [['', st.nome + ' · auto'], ['ativo', 'Ativo'], ['escuta', 'Só escuta'], ['pausa', 'Em pausa'], ['encerrado', 'Encerrado']].map(function (o) { return '<option value="' + o[0] + '"' + ((p.sit || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
-        var pills = sel + (st.v === 'ativo' ? '<span class="mpill m-' + pg.c + '">' + esc(pg.t) + '</span>' : '') + (st.renovar ? '<button type="button" class="mpill m-ren" data-ren="' + esc(p.id) + '" title="Agendar o próximo ciclo">Renovar? ›</button>' : '');
+        var pills = sel + (st.v === 'ativo' ? '<span class="mpill m-' + pg.c + '">' + esc(pg.t) + '</span>' : '') + '<button type="button" class="plchip ' + (planoPat(p) || 'nd') + '" data-plano="' + esc(p.nome) + '" data-atual="escuta">' + (planoPat(p) === 'pacote' ? 'Pacote' : planoPat(p) === 'escuta' ? 'Escuta' : 'Definir serviço') + '</button>' + (st.renovar ? '<button type="button" class="mpill m-ren" data-ren="' + esc(p.id) + '" title="Agendar o próximo ciclo">Renovar? ›</button>' : '');
         return cab + '<div class="pat"><button class="nm" data-id="' + esc(p.id) + '"><span class="av' + (st.v === 'ativo' ? ' on' : '') + '" aria-hidden="true">' + esc(sig.toUpperCase()) + '</span><span class="nt"><b>' + esc(p.nome) + dup + '</b><small class="num">' + esc(sub.join(' · ')) + '</small></span></button><span class="wal">' + wal + '</span><div class="prow2">' + pills + '</div></div>';
       }).join('');
     }
@@ -1835,6 +1843,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       else if (remarcando) { n.hidden = false; n.innerHTML = '<b>Remarcar sessão</b>: escolha a nova data e o novo horário. A sessão original fica registrada como remarcada.'; }
       else n.hidden = true;
     })();
+    planoF = planoPat(findPat(a.paciente)) || (editing ? (ehPacote(a) ? 'pacote' : 'escuta') : (a.servico && SERVICES.some(function (x) { return x.id === a.servico && x.pacote; }) ? 'pacote' : '')); paintSeg('f-plano', planoF);
     $('f-fuso').value = a.fuso || (findPat(a.paciente) || {}).fuso || 'manaus';
     syncFusoForm(); $('grp-allhora').hidden = true; updateAllHora();
     $('overlay').hidden = false;
@@ -2029,6 +2038,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       a.valor = Math.max(0, parseFloat($('f-valor').value) || 0); a.pago = $('f-pago').value === '1';
       a.forma = $('f-forma').value; a.fuso = $('f-fuso').value;
       var pf = findPat(nome); if (pf && (pf.fuso || 'manaus') !== a.fuso) { pf.fuso = a.fuso; try { psave(pf); } catch (e) {} }
+      if (planoF && pf && planoPat(pf) !== planoF) { pf.plano = planoF; try { psave(pf); } catch (e) {} }
       a.pagoEm = a.pago ? ($('f-pagoem').value || (editing && editing.pagoEm) || ymd(new Date())) : '';
       a.mesRef = a.pago ? $('f-mesref').value : '';
     }
@@ -2164,6 +2174,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     syncTipo();
     loadProt((p && p.prot) || {});
     loadFin((p && p.fin) || {});
+    planoP = planoPat(p); paintSeg('p-plano', planoP);
     resetEv(evDia);
     setPTab(tab || 'dados');
     renderPSum();
@@ -2221,7 +2232,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       rn: $('p-rn').value.trim(), rp: $('p-rp').value.trim(), rt: $('p-rt').value.trim(), obs: $('p-obs').value.trim(),
       criado: editingP ? editingP.criado : ymd(new Date()),
       prot: readProt(),
-      fin: readFin()
+      fin: readFin(),
+      plano: planoP
     };
     if (casal && !p.fin.servico) {
       var sc = SERVICES.filter(function (x) { return x.id === 'casal'; })[0];
@@ -3824,6 +3836,43 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     if (a.pago) return String(a.mesRef || a.pagoEm || a.dia).slice(0, 7);
     return String(a.dia) <= ymd(new Date()) ? String(a.dia).slice(0, 7) : '';
   }
+
+  /* ---------- tipo de serviço do paciente: Escuta ou Pacote (vale para o Financeiro inteiro) ---------- */
+  function planoPat(p) { return p && (p.plano === 'escuta' || p.plano === 'pacote') ? p.plano : ''; }
+  function planoDe(a) { var p = findPat(a.paciente); return planoPat(p) || (ehPacote(a) ? 'pacote' : 'escuta'); }
+  function casalDe(a) { var p = findPat(a.paciente); return p ? isCasal(p) : String(a.servico || '').indexOf('casal') >= 0; }
+  function paintSeg(id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-pl') === v)); }); }
+  var planoP = '', planoF = '';
+  function setPlanoPat(p, v) {
+    if (!p) return;
+    p.plano = v; pats = pats.map(function (x) { return x.id === p.id ? p : x; });
+    plsSave(); try { render(); } catch (e) {} try { renderFin(); } catch (e) {}
+  }
+  $('p-plano').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pl]'); if (!b) return;
+    planoP = b.getAttribute('data-pl'); paintSeg('p-plano', planoP);
+    if (editingP) { var cur = pats.filter(function (x) { return x.id === editingP.id; })[0]; if (cur) { setPlanoPat(cur, planoP); toast('Serviço salvo: ' + (planoP === 'pacote' ? 'PACOTE' : 'ESCUTA') + '. Financeiro atualizado.'); } }
+  });
+  $('f-plano').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pl]'); if (!b) return;
+    planoF = b.getAttribute('data-pl'); paintSeg('f-plano', planoF);
+    if (!editing) { /* sugere o serviço e o valor correspondentes */
+      var ca = isCasal(findPat($('f-paciente').value)) || $('f-servico').value === 'casal';
+      var sv = SERVICES.filter(function (x) { return !!x.pacote === (planoF === 'pacote') && (ca ? /casal/i.test(x.id + x.nome) : !/casal/i.test(x.id + x.nome)); })[0];
+      if (sv) { $('f-servico').value = sv.id; $('f-valor').value = sv.valor; hint(); }
+    }
+  });
+  $('f-paciente').addEventListener('change', function () {
+    var pt = findPat($('f-paciente').value); if (pt && planoPat(pt)) { planoF = planoPat(pt); paintSeg('f-plano', planoF); }
+  });
+  function proxPlano(v) { return v === 'escuta' ? 'pacote' : 'escuta'; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-plano]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var p = findPat(b.getAttribute('data-plano')); if (!p) { toast('Paciente não encontrado no cadastro.'); return; }
+    var novo = proxPlano(planoPat(p) || b.getAttribute('data-atual'));
+    setPlanoPat(p, novo); toast(firstName(p.nome) + ' agora é ' + (novo === 'pacote' ? 'PACOTE' : 'ESCUTA') + '. Financeiro atualizado.');
+  }, true);
   function renderFin() {
     $('finlabel').textContent = monthLabel(finMonth);
     var plur = function (n, a1, b1) { return n + ' ' + (n === 1 ? a1 : b1); };
@@ -3834,7 +3883,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     allF.forEach(function (a) {
       var v = +a.valor || 0;
       if (!a.pago) { pen += v; return; }
-      var g = ehPacote(a) ? G.pc : G.av, nm = String(a.snome || svcName(a.servico)).trim(), k = nm.toLowerCase();
+      var pc = planoDe(a) === 'pacote', cs = casalDe(a), g = pc ? G.pc : G.av;
+      var nm = pc ? (cs ? 'Plano terapêutico casal' : 'Plano terapêutico individual') : (cs ? 'Escuta casal' : 'Escuta individual'), k = nm;
       g.n++; g.v += v; rec += v;
       var r = g.by[k] = g.by[k] || { nm: nm, n: 0, v: 0 }; r.n++; r.v += v;
     });
@@ -3872,13 +3922,16 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       var v = +a.valor || 0;
       var right = a.pago ? '<span class="pill paidp">Pago' + (a.pagoEm ? ' em ' + esc(fmtBr(a.pagoEm).slice(0, 5)) : '') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + '</span>'
         : '<button class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>';
+      var pl = planoDe(a), pn = planoPat(findPat(a.paciente));
+      var chip = '<button type="button" class="plchip ' + (pn ? pl : 'nd') + '" data-plano="' + esc(a.paciente) + '" data-atual="' + pl + '" title="Toque para trocar entre Escuta e Pacote">' + (pl === 'pacote' ? 'Pacote' : 'Escuta') + (pn ? '' : ' ?') + '</button>';
       return '<div class="pat"><button class="nm" data-id="' + esc(a.id) + '"><b>' + esc(a.paciente) + '</b><small class="num">' +
-        esc('sessão ' + fmtBr(a.dia).slice(0, 5) + ' ' + a.hora + ' · ' + (a.snome || svcName(a.servico))) + '</small></button>' +
-        '<div class="side">' + right + '<span class="val num">' + money(v) + '</span></div></div>';
+        esc('sessão ' + fmtBr(a.dia).slice(0, 5) + ' ' + a.hora) + '</small></button>' +
+        '<div class="side">' + chip + right + '<span class="val num">' + money(v) + '</span></div></div>';
     }).join('') + clinRows : (clinRows || '<div class="note">Nada neste filtro em ' + esc(monthLabel(finMonth)) + '.</div>');
     var linhas = [];
-    [G.av, G.pc].forEach(function (g, gi) {
-      Object.keys(g.by).forEach(function (k) { var r = g.by[k]; linhas.push({ nm: r.nm, v: r.v, n: gi ? plur(r.n, 'pacote', 'pacotes') : plur(r.n, 'sessão', 'sessões') }); });
+    [['Escuta individual', G.av, 0], ['Escuta casal', G.av, 0], ['Plano terapêutico individual', G.pc, 1], ['Plano terapêutico casal', G.pc, 1]].forEach(function (d) {
+      var r = d[1].by[d[0]] || { n: 0, v: 0 };
+      linhas.push({ nm: d[0], v: r.v, n: d[2] ? plur(r.n, 'pacote', 'pacotes') : plur(r.n, 'sessão', 'sessões') });
     });
     var rowsS = linhas.map(function (r) {
       return '<div class="srow"><span>' + esc(r.nm) + '<small class="num"> · ' + r.n + '</small></span><b class="num">' + money(r.v) + '</b></div>';
@@ -3887,13 +3940,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       var x = CX[k]; if (!(x.rec > 0)) return '';
       return '<div class="srow"><span><i class="cdot" style="background:' + esc(x.cor) + '"></i> ' + esc(x.nome) + '<small class="num"> · repasse</small>' + (x.falta > 0.004 ? '<small class="pend"> · faltou ' + money(x.falta) + '</small>' : '') + '</span><b class="num">' + money(x.rec) + '</b></div>';
     }).join('');
-    var blocoRep = cxOrd.map(function (k) {
-      var x = CX[k];
-      var temPend = x.id && appts.some(function (a) { return a.tipo === 'clinica' && a.clinica === x.id && !a.pago && (+a.parte || 0) > 0 && !inat(a) && a.status !== 'faltou'; });
-      var lst = repList(x.id);
-      if (!temPend && !lst) return '';
-      return (temPend ? '<button type="button" class="ghost" data-rp="' + esc(x.id) + '" style="margin-top:10px">Registrar repasse · ' + esc(x.nome) + '</button>' : '') +
-        (lst ? '<details class="rpdet"><summary>' + esc(x.nome) + ': repasses registrados</summary>' + lst + '</details>' : '');
+    var blocoRep = CLIN.map(function (c) {
+      var lst = repList(c.id);
+      return '<button type="button" class="ghost" data-rp="' + esc(c.id) + '" style="margin-top:10px">Registrar repasse · ' + esc(c.nome) + '</button>' +
+        (lst ? '<details class="rpdet" open><summary>' + esc(c.nome) + ': repasses registrados neste mês</summary>' + lst + '</details>' : '');
     }).join('');
     $('fbyserv').innerHTML = (rowsS || rowsC)
       ? '<div class="grp">' + rowsS + rowsC + '</div>' +
@@ -4101,20 +4151,27 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     rpDif(t); $('rp-ok').disabled = !l.length;
   }
   function rpAbrir() { $('rpov').hidden = false; }
+  function rpEditAbrir(cid, rid) {
+    var cc = clinById(cid), rr = cc && (cc.repasses || []).filter(function (x) { return x.id === rid; })[0];
+    if (!rr) return;
+    rpEdit = { cid: cid, rid: rid }; rpClin = cid;
+    $('rpttl').textContent = 'Editar repasse'; $('rp-nome').textContent = cc.nome + ' · ' + rr.n + (rr.n === 1 ? ' atendimento' : ' atendimentos') + ' · esperado ' + money(rr.esperado);
+    $('rp-atel').hidden = true; $('rp-ate').required = false; $('rp-res').textContent = '';
+    $('rp-em').value = rr.em; $('rp-val').value = (+rr.recebido).toFixed(2); $('rp-obs').value = rr.obs || ''; rpDif(+rr.esperado); $('rp-ok').disabled = false; $('rp-ok').textContent = 'Salvar';
+    rpAbrir();
+  }
   $('fbyserv').addEventListener('click', function (e) {
     var b = e.target.closest('[data-rp]'), be = e.target.closest('[data-rpe]');
-    if (be) {
-      var pr = be.getAttribute('data-rpe').split('|'), cc = clinById(pr[0]), rr = cc && (cc.repasses || []).filter(function (x) { return x.id === pr[1]; })[0];
-      if (!rr) return;
-      rpEdit = { cid: pr[0], rid: pr[1] }; rpClin = pr[0];
-      $('rpttl').textContent = 'Editar repasse'; $('rp-nome').textContent = cc.nome + ' · ' + rr.n + (rr.n === 1 ? ' atendimento' : ' atendimentos') + ' · esperado ' + money(rr.esperado);
-      $('rp-atel').hidden = true; $('rp-ate').required = false; $('rp-res').textContent = '';
-      $('rp-em').value = rr.em; $('rp-val').value = (+rr.recebido).toFixed(2); $('rp-obs').value = rr.obs || ''; rpDif(+rr.esperado); $('rp-ok').disabled = false; $('rp-ok').textContent = 'Salvar';
-      rpAbrir(); return;
-    }
+    if (be) { var pr = be.getAttribute('data-rpe').split('|'); rpEditAbrir(pr[0], pr[1]); return; }
     if (!b) return;
     rpEdit = null; rpValTocado = false;
     rpClin = b.getAttribute('data-rp'); var c = clinById(rpClin);
+    if (!appts.some(function (a) { return a.tipo === 'clinica' && a.clinica === rpClin && !a.pago && (+a.parte || 0) > 0 && !inat(a) && a.status !== 'faltou'; })) {
+      var ult = (c && c.repasses || []).slice().sort(function (x, y) { return String(y.em).localeCompare(String(x.em)); })[0];
+      if (ult) { toast('Todos os atendimentos já têm repasse. Abri o último repasse para você corrigir ou completar.'); rpEditAbrir(rpClin, ult.id); }
+      else toast('Nenhum atendimento aguardando repasse nesta instituição.');
+      return;
+    }
     $('rpttl').textContent = 'Registrar repasse'; $('rp-atel').hidden = false; $('rp-ate').required = true; $('rp-ok').textContent = 'Confirmar repasse';
     $('rp-nome').textContent = (c ? c.nome : 'Clínica') + ' · anote quanto a clínica realmente repassou.';
     $('rp-ate').value = ymd(new Date()); $('rp-em').value = ymd(new Date()); $('rp-obs').value = ''; rpPaint(); rpAbrir();

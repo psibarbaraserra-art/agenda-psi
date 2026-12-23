@@ -1,6 +1,6 @@
 // Guarda o aplicativo no aparelho para abrir mesmo sem internet.
 // Ao publicar uma versão nova, troque o número de VERSAO para o aparelho atualizar.
-const VERSAO = 'agenda-psi-v48';
+const VERSAO = 'agenda-psi-v49';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'appb-192.png', 'appb-512.png', 'appb-apple-180.png'];
 
 self.addEventListener('install', (e) => {
