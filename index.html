@@ -2224,7 +2224,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   $('p-sched').addEventListener('click', function () {
     if (!editingP) return;
     var nome = editingP.nome, mod = editingP.mod;
-    closeP(); setView('agenda'); openForm({ dia: sel, paciente: nome, mod: mod });
+    var vf3 = { nome: nome, tab: ptab }; closeP(); setView('agenda'); openForm({ dia: sel, paciente: nome, mod: mod }); voltarFicha = vf3;
   });
   $('p-del').addEventListener('click', function () {
     if (!editingP) return;
@@ -3719,13 +3719,13 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var rm = e.target.closest('[data-rem]');
     if (rm) {
       var ar = appts.filter(function (x) { return x.id === rm.getAttribute('data-rem'); })[0];
-      if (ar) { closeP(); sel = ar.dia; openForm({ appt: ar, remarcar: true }); }
+      if (ar) { var vf1 = editingP ? { nome: editingP.nome, tab: ptab } : null; closeP(); sel = ar.dia; openForm({ appt: ar, remarcar: true }); voltarFicha = vf1; }
       return;
     }
     var b = e.target.closest('[data-open]'); if (!b) return;
     var id2 = b.getAttribute('data-open');
     var a2 = appts.filter(function (x) { return x.id === id2; })[0];
-    if (a2) { closeP(); sel = a2.dia; openForm({ appt: a2 }); }
+    if (a2) { var vf2 = editingP ? { nome: editingP.nome, tab: ptab } : null; closeP(); sel = a2.dia; openForm({ appt: a2 }); voltarFicha = vf2; }
   });
 
   $('p-fuso').addEventListener('change', function () { try { renderHist(); } catch (e) {} });
