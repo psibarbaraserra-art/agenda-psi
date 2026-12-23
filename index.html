@@ -50,6 +50,8 @@ body::after{display:none!important}
 .planobar .seg{flex:1;min-width:190px}
 .plchip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;background:#EFE7D3;color:#4F5B36;cursor:pointer}
 .plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
+button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
+.grhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 2px;padding:6px 10px;border-radius:10px;background:#EFE7D3;color:#4F5B36;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase}.grhead b{background:#4F5B36;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -679,6 +681,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           <button class="tab" data-f="pendentes" aria-selected="false">Pendentes</button>
           <button class="tab" data-f="pagas" aria-selected="false">Pagas</button>
         </div>
+        <div class="tabs" id="fsort" style="margin:2px 0 8px">
+          <button class="tab" data-o="servico" aria-selected="true">Por serviço</button>
+          <button class="tab" data-o="az" aria-selected="false">A–Z</button>
+        </div>
         <div id="flist"></div>
       </section>
       <aside class="stackbtn">
@@ -1286,7 +1292,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   var editingS = null;
   var sDelArmed = false;
   var finMonth = ymd(new Date()).slice(0, 7);
-  var finFilter = 'todas';
+  var finFilter = 'todas', finSort = 'servico';
   var sel = ymd(new Date());
   var editing = null;
   var modality = 'Presencial';
@@ -3729,7 +3735,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       '<div class="kpi"><span>Sessões</span><b class="num">' + list.length + '</b></div>';
     $('pf-list').innerHTML = list.length ? list.map(function (a) {
       var v = +a.valor || 0;
-      var right = a.pago ? '<span class="pill paidp">Pago · ' + esc(a.forma || 'Pix') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + '</span>'
+      var right = a.pago ? '<button type="button" class="pill paidp" data-pagoedit="' + esc(a.id) + '" title="Toque para mudar a data do pagamento ou o mês em que conta">Pago' + (a.pagoEm ? ' em ' + esc(fmtBr(a.pagoEm).slice(0, 5)) : '') + ' · ' + esc(a.forma || 'Pix') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + ' ✎</button>'
         : (v > 0 ? '<button type="button" class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : (inclPacote(a) ? '' : '<span class="pill">Sem valor</span>'));
       return '<div class="pat"><div class="nm"><b class="num">' + esc(fmtBr(a.dia) + ' ' + a.hora) + '</b><small>' + esc(a.snome || svcName(a.servico)) + '</small></div>' +
         '<div class="side">' + right + '<span class="val num">' + money(v) + '</span></div></div>';
@@ -3918,13 +3924,22 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           '<div class="side"><button class="lnk" data-cpay="' + esc(a.id) + '">Marcar recebido</button><span class="val num">' + money(a.parte) + '</span></div></div>';
       }).join('');
     })();
+    var nomeKey = function (a) { return String(a.paciente || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    list = list.slice().sort(function (x, y) {
+      if (finSort === 'servico') { var gx = planoDe(x) === 'pacote' ? 0 : 1, gy = planoDe(y) === 'pacote' ? 0 : 1; if (gx !== gy) return gx - gy; }
+      return nomeKey(x).localeCompare(nomeKey(y)) || (x.dia + x.hora).localeCompare(y.dia + y.hora);
+    });
+    var contG = { pacote: 0, escuta: 0 }; list.forEach(function (a) { contG[planoDe(a)]++; });
+    var ultG = '';
     $('flist').innerHTML = list.length ? list.map(function (a) {
       var v = +a.valor || 0;
-      var right = a.pago ? '<span class="pill paidp">Pago' + (a.pagoEm ? ' em ' + esc(fmtBr(a.pagoEm).slice(0, 5)) : '') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + '</span>'
+      var gh = '';
+      if (finSort === 'servico' && planoDe(a) !== ultG) { ultG = planoDe(a); gh = '<div class="grhead"><span>' + (ultG === 'pacote' ? 'Pacotes' : 'Escuta') + '</span><b class="num">' + contG[ultG] + '</b></div>'; }
+      var right = a.pago ? '<button type="button" class="pill paidp" data-pagoedit="' + esc(a.id) + '" title="Toque para mudar a data do pagamento ou o mês em que conta">Pago' + (a.pagoEm ? ' em ' + esc(fmtBr(a.pagoEm).slice(0, 5)) : '') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + ' ✎</button>'
         : '<button class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>';
       var pl = planoDe(a), pn = planoPat(findPat(a.paciente));
       var chip = '<button type="button" class="plchip ' + (pn ? pl : 'nd') + '" data-plano="' + esc(a.paciente) + '" data-atual="' + pl + '" title="Toque para trocar entre Escuta e Pacote">' + (pl === 'pacote' ? 'Pacote' : 'Escuta') + (pn ? '' : ' ?') + '</button>';
-      return '<div class="pat"><button class="nm" data-id="' + esc(a.id) + '"><b>' + esc(a.paciente) + '</b><small class="num">' +
+      return gh + '<div class="pat"><button class="nm" data-id="' + esc(a.id) + '"><b>' + esc(a.paciente) + '</b><small class="num">' +
         esc('sessão ' + fmtBr(a.dia).slice(0, 5) + ' ' + a.hora) + '</small></button>' +
         '<div class="side">' + chip + right + '<span class="val num">' + money(v) + '</span></div></div>';
     }).join('') + clinRows : (clinRows || '<div class="note">Nada neste filtro em ' + esc(monthLabel(finMonth)) + '.</div>');
@@ -3960,6 +3975,22 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     Array.prototype.forEach.call($('ffilters').children, function (x) { x.setAttribute('aria-selected', String(x === b)); });
     renderFin();
   });
+  $('fsort').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-o]'); if (!b) return;
+    finSort = b.getAttribute('data-o');
+    Array.prototype.forEach.call($('fsort').children, function (x) { x.setAttribute('aria-selected', String(x === b)); });
+    renderFin();
+  });
+  function editarPagto(id) {
+    var a = appts.filter(function (x) { return x.id === id; })[0]; if (!a) return;
+    if (a.tipo === 'clinica') { openClin({ appt: a }); return; }
+    closeP(); sel = a.dia; openForm({ appt: a });
+    setTimeout(function () { var el = $('f-pagoem'); if (el && !el.hidden && el.offsetParent) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 120);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-pagoedit]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); editarPagto(b.getAttribute('data-pagoedit'));
+  }, true);
   $('flist').addEventListener('click', function (e) {
     var cpy = e.target.closest('[data-cpay]');
     if (cpy) { var ac = appts.filter(function (x) { return x.id === cpy.getAttribute('data-cpay'); })[0]; if (ac) save(Object.assign({}, ac, { pago: true, pagoEm: ymd(new Date()) })); return; }
