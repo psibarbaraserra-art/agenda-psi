@@ -52,6 +52,12 @@ body::after{display:none!important}
 .plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
 button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
 .grhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 2px;padding:6px 10px;border-radius:10px;background:#EFE7D3;color:#4F5B36;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase}.grhead b{background:#4F5B36;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:14px 0 8px}
+#flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));column-gap:26px;align-items:start}
+#flist>.grhead,#flist>.hint,#flist>.note{grid-column:1/-1}
+#flist .pat .side{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 10px}
+#flist .pat .side .val{min-width:84px;text-align:right}
+.unpay{margin-top:6px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -676,14 +682,15 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           </div>
         </div>
         <div class="kpis" id="fkpis"></div>
-        <div class="tabs" id="ffilters" style="margin:14px 0 6px">
+        <div class="frow"><div class="tabs" id="ffilters" style="margin:0">
           <button class="tab" data-f="todas" aria-selected="true">Todas</button>
           <button class="tab" data-f="pendentes" aria-selected="false">Pendentes</button>
           <button class="tab" data-f="pagas" aria-selected="false">Pagas</button>
         </div>
-        <div class="tabs" id="fsort" style="margin:2px 0 8px">
+        <div class="tabs" id="fsort" style="margin:0">
           <button class="tab" data-o="servico" aria-selected="true">Por serviço</button>
           <button class="tab" data-o="az" aria-selected="false">A–Z</button>
+        </div>
         </div>
         <div id="flist"></div>
       </section>
@@ -1109,6 +1116,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <label for="f-pagoem" id="f-pagoeml">Data em que o paciente pagou<input id="f-pagoem" type="date"></label>
       <div class="hint" id="f-pagoemh">Pode ser uma data anterior à sessão, se o pagamento foi antecipado. O Financeiro conta o valor no mês desta data.</div>
       <label for="f-mesref" id="f-mesrefl">Contar no Financeiro em (opcional)<input id="f-mesref" type="month"></label>
+      <button type="button" class="ghost unpay" id="f-unpay" hidden>Desfazer pagamento (voltar para pendente)</button>
       <div class="hint" id="f-mesrefh">Deixe em branco para contar no mês do pagamento. Use quando o pagamento de dezembro é de um pacote de janeiro: escolha janeiro. O Demonstrativo continua usando a data real do pagamento.</div>
     </div>
     <label for="f-obs">Observações
@@ -1890,7 +1898,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       conflict(); updateAllHora();
     });
   });
-  function closeForm() { $('overlay').hidden = true; editing = null; }
+  var voltarFicha = null;
+  function closeForm() { $('overlay').hidden = true; editing = null; if (voltarFicha) { var v = voltarFicha; voltarFicha = null; setTimeout(function () { try { openPatientByName(v.nome, v.tab); } catch (e) {} }, 60); } }
+  $('f-unpay').addEventListener('click', function () { $('f-pago').value = '0'; pagoEmVis(); toast('Pagamento desfeito. Toque em Salvar para confirmar.'); });
 
   /* ---------- eventos ---------- */
   $('days').addEventListener('click', function (e) {
@@ -2076,7 +2086,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     }, function () { toast('Não foi possível salvar. Tente de novo.'); });
   });
 
-  function pagoEmVis() { var on = $('f-pago').value === '1'; $('f-pagoeml').hidden = !on; $('f-pagoemh').hidden = !on; $('f-mesrefl').hidden = !on; $('f-mesrefh').hidden = !on; }
+  function pagoEmVis() { var on = $('f-pago').value === '1'; $('f-unpay').hidden = !on; $('f-pagoeml').hidden = !on; $('f-pagoemh').hidden = !on; $('f-mesrefl').hidden = !on; $('f-mesrefh').hidden = !on; }
   $('f-pago').addEventListener('change', function () { if (this.value === '1' && !$('f-pagoem').value) $('f-pagoem').value = ymd(new Date()); pagoEmVis(); });
 
   /* chave Pix editável (fica no aparelho e acompanha a sincronização) */
@@ -3984,7 +3994,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function editarPagto(id) {
     var a = appts.filter(function (x) { return x.id === id; })[0]; if (!a) return;
     if (a.tipo === 'clinica') { openClin({ appt: a }); return; }
-    closeP(); sel = a.dia; openForm({ appt: a });
+    var daFicha = !$('poverlay').hidden && editingP ? { nome: editingP.nome, tab: 'fin' } : null;
+    closeP(); sel = a.dia; openForm({ appt: a }); voltarFicha = daFicha;
     setTimeout(function () { var el = $('f-pagoem'); if (el && !el.hidden && el.offsetParent) { el.scrollIntoView({ block: 'center' }); el.focus(); } }, 120);
   }
   document.addEventListener('click', function (e) {
