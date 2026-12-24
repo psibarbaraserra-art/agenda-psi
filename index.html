@@ -306,9 +306,14 @@ textarea.big { min-height: 130px; font-size: 13px; }
 
 /* compromissos pessoais */
 .appt.pessoal { border-left-color: var(--pers); }
-.appt.bloq { border-left-color: var(--blq); background-image: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--blq) 9%, transparent) 9px 18px); }
-.appt.pessoal.bloq .pill { background: var(--blq-bg); color: var(--blq); display: inline-flex; align-items: center; gap: 4px; }
-.appt.bloq .who b { color: var(--blq); display: flex; align-items: center; gap: 6px; }
+.appt.bloq { display: flex; align-items: center; gap: 14px; border-left-color: color-mix(in srgb, var(--blq) 45%, var(--line)); background-color: var(--bg); background-image: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--wine) 15%, transparent) 9px 18px); }
+.appt.bloq .bt { display: flex; flex-direction: column; align-items: center; min-width: 54px; line-height: 1.15; }
+.appt.bloq .bt b { font-size: 19px; color: var(--muted); font-weight: 700; }
+.appt.bloq .bt small { font-size: 14px; color: var(--muted); opacity: .8; }
+.appt.bloq .bn { font-family: var(--font-display); font-weight: 700; font-size: 20px; flex: 1; min-width: 0; color: var(--ink); text-align: left; }
+.appt.bloq .bn .lk { font-style: normal; font-size: 18px; margin-right: 4px; }
+.appt.bloq.fill { min-height: 44px; }
+.appt.bloq.fill .bn { font-size: 17px; font-weight: 600; color: var(--muted); }
 .lk { flex: none; }
 #grp-allhora[hidden] { display: none; }
 .lvdia { margin-top: 10px; font-weight: 600; text-transform: capitalize; }
@@ -1776,9 +1781,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         '<span class="val num">' + (a.parte > 0 ? money(a.parte) : '') + (a.parte > 0 && a.pago ? ' · <span class="paid">recebido</span>' : '') + '</span></span></button>';
     }
     if (a.tipo === 'pessoal' && a.bloq) {
+      var dia = a.hora === '00:00' && a.fim === '23:59', tt = (a.titulo && a.titulo !== 'Bloqueado') ? a.titulo : 'Horário bloqueado';
       return '<button class="appt pessoal bloq s-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
-        '<span class="who"><b><svg class="lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> ' + esc(a.titulo || 'Bloqueado') + '</b><small class="num">' + esc(a.hora + (a.fim ? '–' + a.fim : '')) + '</small></span>' +
-        '<span class="side"><span class="pill">Bloqueado</span></span></button>';
+        '<span class="bt num"><b>' + (dia ? 'Dia' : esc(a.hora)) + '</b><small>' + (dia ? 'inteiro' : esc(a.fim || '')) + '</small></span>' +
+        '<span class="bn"><i class="lk" aria-hidden="true">\uD83D\uDD12</i> ' + esc(tt) + '</span></button>';
     }
     if (a.tipo === 'pessoal') {
       var meta = [a.hora + (a.fim ? '–' + a.fim : ''), a.cat || 'Pessoal'];
@@ -1799,7 +1805,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var dt = parse(sel);
     $('dayttl').textContent = dt.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     var list = byDay(sel);
-    var active = list.filter(function (x) { return !inat(x); }).length;
+    var active = list.filter(function (x) { return !inat(x) && !x.bloq; }).length;
     var sm = sel.slice(5);
     var bds = [];
     pats.forEach(function (p) { pessoas(p).forEach(function (q) { if (q.nasc && q.nasc.slice(5) === sm) bds.push(firstName(q.nome)); }); });
@@ -1807,12 +1813,16 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       (bds.length ? ' · Aniversário: ' + bds.join(', ') : '');
     if (!loaded) { $('slots').innerHTML = '<div class="note">Carregando agenda…</div>'; return; }
     var html = '', used = {};
+    var blks = list.filter(function (a) { return a.bloq && !inat(a); });
+    function blkAt(m) { return blks.filter(function (b) { var i = tmin(b.hora), e = b.fim ? tmin(b.fim) : i + 60; return i <= m && m < e; })[0]; }
+    blks.filter(function (b) { return b.hora === '00:00' && b.fim === '23:59'; }).forEach(function (b) { used[b.id] = 1; html += '<div class="slot"><time class="num">Dia</time><div class="stack">' + apptHtml(b) + '</div></div>'; });
     HOURS.forEach(function (h) {
       var hh = pad(h) + ':00';
-      var here = list.filter(function (a) { return parseInt((a.hora || '0').slice(0, 2), 10) === h; });
+      var here = list.filter(function (a) { return !used[a.id] && parseInt((a.hora || '0').slice(0, 2), 10) === h; });
       here.forEach(function (a) { used[a.id] = 1; });
+      var bk = here.length ? null : blkAt(h * 60);
       html += '<div class="slot"><time class="num">' + hh + '</time><div class="stack">' +
-        (here.length ? here.map(apptHtml).join('') : '<button class="free" data-h="' + hh + '">Horário livre · agendar</button>') +
+        (here.length ? here.map(apptHtml).join('') : bk ? '<button class="appt pessoal bloq fill" data-id="' + esc(bk.id) + '"><span class="bn"><i class="lk" aria-hidden="true">\uD83D\uDD12</i> Horário bloqueado</span></button>' : '<button class="free" data-h="' + hh + '">Horário livre · agendar</button>') +
         '</div></div>';
     });
     var other = list.filter(function (a) { return !used[a.id]; });
