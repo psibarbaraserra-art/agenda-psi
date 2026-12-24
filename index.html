@@ -912,6 +912,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
 
     <div class="actions">
       <button type="button" class="danger" id="p-del" hidden>Excluir</button>
+      <button type="button" class="ghost" id="p-join" hidden>Juntar fichas</button>
       <div class="r">
         <button type="button" class="ghost" id="p-sched" hidden>Agendar sessão</button>
         <button type="button" class="ghost" id="p-cancel">Fechar</button>
@@ -1187,6 +1188,19 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         <button type="button" class="cta" id="lv-share">Enviar no WhatsApp</button>
       </div>
     </div>
+  </div>
+</div>
+<div class="overlay" id="jvov" hidden>
+  <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="jvttl">
+    <h2 id="jvttl">Juntar fichas</h2>
+    <div class="hint">A ficha que está aberta <b id="jv-keep"></b> será <b>mantida</b>. Escolha abaixo a ficha repetida: as sessões e as evoluções dela passam para esta, os dados que faltarem aqui são completados, e a repetida é excluída.</div>
+    <label for="jv-sel">Ficha repetida<select id="jv-sel"></select></label>
+    <div class="note" id="jv-info"></div>
+    <div class="hint">Faça a cópia de segurança antes. Depois de juntar, não dá para desfazer.</div>
+    <div class="actions"><div class="r">
+      <button type="button" class="ghost" id="jv-cancel">Voltar</button>
+      <button type="button" class="cta" id="jv-ok" disabled>Juntar</button>
+    </div></div>
   </div>
 </div>
 <div class="overlay" id="cov" hidden>
@@ -2260,7 +2274,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     $('p-mod').value = a.mod || 'Presencial'; $('p-fuso').value = a.fuso || 'manaus'; $('p-sit').value = a.sit || '';
     $('p-rn').value = a.rn || ''; $('p-rp').value = a.rp || ''; $('p-rt').value = a.rt || '';
     $('p-obs').value = a.obs || '';
-    $('p-del').hidden = !p; $('p-sched').hidden = !p;
+    $('p-del').hidden = !p; $('p-sched').hidden = !p; $('p-join').hidden = !p;
     $('p-del').textContent = 'Excluir'; $('p-del').classList.remove('armed');
     syncTipo();
     loadProt((p && p.prot) || {});
@@ -2306,6 +2320,54 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     if (!pDelArmed) { pDelArmed = true; this.textContent = 'Confirmar exclusão'; this.classList.add('armed'); return; }
     premove(editingP.id).then(function () { closeP(); toast('Paciente excluído'); }, function () { toast('Não foi possível excluir. Tente de novo.'); });
   });
+
+  /* ---------- Juntar fichas duplicadas ---------- */
+  function jvOutra() { var id = $('jv-sel').value; return pats.filter(function (x) { return x.id === id; })[0] || null; }
+  function jvInfo() {
+    var o = jvOutra(), ok = $('jv-ok');
+    if (!o) { $('jv-info').textContent = ''; ok.disabled = true; return; }
+    var ns = sessOfName(o.nome).length, ne = C.evols.items.filter(function (e) { return e.pid === o.id; }).length;
+    $('jv-info').textContent = 'Vão para a ficha mantida: ' + ns + (ns === 1 ? ' sessão' : ' sessões') + ' e ' + ne + (ne === 1 ? ' evolução.' : ' evoluções.');
+    ok.disabled = false;
+  }
+  $('p-join').addEventListener('click', function () {
+    if (!editingP || !editingP.id) return;
+    var fn = firstName(editingP.nome).toLowerCase();
+    var ou = pats.filter(function (x) { return x.id !== editingP.id; }).sort(function (a, b) {
+      var pa = firstName(a.nome).toLowerCase() === fn ? 0 : 1, pb = firstName(b.nome).toLowerCase() === fn ? 0 : 1;
+      return pa - pb || a.nome.localeCompare(b.nome, 'pt-BR');
+    });
+    if (!ou.length) { toast('Não há outra ficha para juntar.'); return; }
+    $('jv-keep').textContent = '(' + editingP.nome + ')';
+    $('jv-sel').innerHTML = '<option value="">Escolha…</option>' + ou.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome) + (firstName(x.nome).toLowerCase() === fn ? ' · parecida' : '') + '</option>'; }).join('');
+    $('jv-info').textContent = ''; $('jv-ok').disabled = true; $('jvov').hidden = false;
+  });
+  $('jv-sel').addEventListener('change', jvInfo);
+  $('jv-cancel').addEventListener('click', function () { $('jvov').hidden = true; });
+  function vazio(v) { return v == null || v === '' || (typeof v === 'object' && !Object.keys(v).length); }
+  $('jv-ok').addEventListener('click', function () {
+    var o = jvOutra(), k = pats.filter(function (x) { return editingP && x.id === editingP.id; })[0];
+    if (!o || !k) return;
+    var m = Object.assign({}, k);
+    Object.keys(o).forEach(function (f) {
+      if (f === 'id' || f === 'nome' || f === 'criado' || f === 'prot' || f === 'fin') return;
+      if (vazio(m[f]) && !vazio(o[f])) m[f] = o[f];
+    });
+    ['prot', 'fin'].forEach(function (f) {
+      var a = Object.assign({}, k[f] || {}), b = o[f] || {};
+      Object.keys(b).forEach(function (q) { if (vazio(a[q]) && !vazio(b[q])) a[q] = b[q]; });
+      m[f] = a;
+    });
+    if (o.criado && (!m.criado || o.criado < m.criado)) m.criado = o.criado;
+    var sess = sessOfName(o.nome), evs = C.evols.items.filter(function (e) { return e.pid === o.id; });
+    $('jv-ok').disabled = true;
+    psave(m).then(function () {
+      return Promise.all(sess.map(function (a) { return save(Object.assign({}, a, { paciente: m.nome })); })
+        .concat(evs.map(function (e) { return csave(C.evols, Object.assign({}, e, { pid: m.id })); })));
+    }).then(function () { return premove(o.id); }).then(function () {
+      $('jvov').hidden = true; closeP(); toast('Fichas juntadas: ' + sess.length + ' sessões e ' + evs.length + ' evoluções passaram para ' + m.nome);
+    }, function () { $('jv-ok').disabled = false; toast('Não foi possível juntar. Confira e tente de novo.'); });
+  });
   $('pform').addEventListener('submit', function (e) {
     e.preventDefault();
     var casal = $('p-tipo').value === 'casal';
@@ -2339,7 +2401,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       if (isNew) {
         p.id = id; editingP = p;
         $('pttl').textContent = 'Editar paciente';
-        $('p-del').hidden = false; $('p-sched').hidden = false;
+        $('p-del').hidden = false; $('p-sched').hidden = false; $('p-join').hidden = false;
         renderPSum(); renderEvList(); renderDocs();
         toast('Paciente salvo. Já dá para registrar a evolução das sessões.');
       } else { closeP(); toast('Paciente salvo'); }
@@ -3774,7 +3836,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     clearTimeout(showErr.h); showErr.h = setTimeout(function () { b.hidden = true; }, 12000);
   }
   window.addEventListener('error', function (e) { showErr('Erro na página: ' + (e && e.message)); });
-  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov', 'cov', 'clov', 'rpov', 'dov', 'rdov', 'lvov'].map(function (id) { return $(id); }).filter(Boolean);
+  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov', 'cov', 'clov', 'rpov', 'dov', 'rdov', 'lvov', 'jvov'].map(function (id) { return $(id); }).filter(Boolean);
   var savedY = 0;
   var mo = new MutationObserver(function () {
     var openEl = sheets.filter(function (o) { return !o.hidden; })[0];
