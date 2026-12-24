@@ -80,7 +80,7 @@ button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
   --on-wine: #FFFDF8;
   --ok: #4E7A5A;
   --ok-bg: #E1EDE3;
-  --pers: #5E7480;
+  --pers: #5E7480; --blq: #77766E; --blq-bg: #E9E7E1;
   --pers-bg: #E3EAEC;
   --warn: #8A6A2A;
   --warn-bg: #F1E6CF;
@@ -95,7 +95,7 @@ button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
   :root:not([data-theme="light"]) {
     --bg: #1E211A; --surface: #272B21; --surface-2: #30352A; --line: #434A38;
     --ink: #F1EEE3; --muted: #B5B8A7; --rose: #D2B27A; --gold-tx: #D2B27A; --wine: #A9BB7F; --wine-dk: #C3D29B; --wine-soft: #343B28; --gold-soft: #3A3322; --on-wine: #20241A;
-    --ok: #9CC9A8; --ok-bg: #26382D; --pers: #8fb4c9; --pers-bg: #243540; --warn: #E5BE78; --warn-bg: #3A3322; --blob: #262A1F;
+    --ok: #9CC9A8; --ok-bg: #26382D; --pers: #8fb4c9; --pers-bg: #243540; --blq: #B3B2A8; --blq-bg: #33352E; --warn: #E5BE78; --warn-bg: #3A3322; --blob: #262A1F;
     --logo-filter: brightness(1.35); --shadow: 0 10px 30px rgba(0, 0, 0, .35);
     color-scheme: dark;
   }
@@ -103,7 +103,7 @@ button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
 :root[data-theme="dark"] {
   --bg: #1E211A; --surface: #272B21; --surface-2: #30352A; --line: #434A38;
   --ink: #F1EEE3; --muted: #B5B8A7; --rose: #D2B27A; --gold-tx: #D2B27A; --wine: #A9BB7F; --wine-dk: #C3D29B; --wine-soft: #343B28; --gold-soft: #3A3322; --on-wine: #20241A;
-  --ok: #9CC9A8; --ok-bg: #26382D; --pers: #8fb4c9; --pers-bg: #243540; --warn: #E5BE78; --warn-bg: #3A3322; --blob: #262A1F;
+  --ok: #9CC9A8; --ok-bg: #26382D; --pers: #8fb4c9; --pers-bg: #243540; --blq: #B3B2A8; --blq-bg: #33352E; --warn: #E5BE78; --warn-bg: #3A3322; --blob: #262A1F;
   --logo-filter: brightness(1.35); --shadow: 0 10px 30px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
@@ -306,6 +306,19 @@ textarea.big { min-height: 130px; font-size: 13px; }
 
 /* compromissos pessoais */
 .appt.pessoal { border-left-color: var(--pers); }
+.appt.bloq { border-left-color: var(--blq); background-image: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--blq) 9%, transparent) 9px 18px); }
+.appt.pessoal.bloq .pill { background: var(--blq-bg); color: var(--blq); display: inline-flex; align-items: center; gap: 4px; }
+.appt.bloq .who b { color: var(--blq); display: flex; align-items: center; gap: 6px; }
+.lk { flex: none; }
+#grp-allhora[hidden] { display: none; }
+.lvdia { margin-top: 10px; font-weight: 600; text-transform: capitalize; }
+.lvchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.lvchips button { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+.lvchips button.off { text-decoration: line-through; opacity: .45; }
+.seg7 { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg7 button { background: var(--bg); border: 0; padding: 9px 0; }
+.seg7 button[aria-pressed="true"] { background: var(--wine); color: var(--on-wine); font-weight: 600; }
+#lv-img { width: 100%; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; }
 .appt.pessoal .pill { background: var(--pers-bg); color: var(--pers); }
 .appt.pessoal.s-realizado .pill { background: var(--pers); color: var(--bg); }
 .appt.pessoal.s-cancelado { border-left-color: var(--line); }
@@ -457,7 +470,7 @@ body.sheet-open .wrap { display: none; }
 }
 .f textarea { min-height: 70px; resize: vertical; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.seg { display: grid; grid-template-columns: repeat(2, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { background: var(--bg); border: 0; padding: 9px; }
 .seg button[aria-pressed="true"] { background: var(--wine); color: var(--on-wine); font-weight: 600; }
 .check { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px !important; color: var(--ink) !important; font-size: 14.5px !important; }
@@ -595,6 +608,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           <button class="cta" id="newbtn">Nova sessão</button>
           <button class="ghost" id="newpers">Compromisso</button>
           <button class="ghost" id="newclin">Externo</button>
+          <button class="ghost" id="newblock"><svg class="lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Bloquear</button>
+          <button class="ghost" id="newlivres">Horários livres</button>
         </div>
       </div>
       <div id="dayinfo" class="hint"></div>
@@ -1060,6 +1075,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     <div class="seg" id="f-tipo">
       <button type="button" data-v="sessao" aria-pressed="true">Sessão de paciente</button>
       <button type="button" data-v="pessoal" aria-pressed="false">Compromisso pessoal</button>
+      <button type="button" data-v="bloqueio" aria-pressed="false"><svg class="lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Bloqueio</button>
     </div>
     <div class="pane" id="grp-pessoal" hidden>
       <label for="f-titulo">Título
@@ -1069,7 +1085,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         <label for="f-cat">Categoria<select id="f-cat"></select></label>
         <label for="f-fim">Término<input id="f-fim" type="time" step="300"></label>
       </div>
-      <label for="f-local">Local ou link<input id="f-local" type="text" maxlength="120"></label>
+      <label for="f-local" id="lbl-local">Local ou link<input id="f-local" type="text" maxlength="120"></label>
+      <label class="check" id="grp-dia-int" for="f-diaint" hidden><input id="f-diaint" type="checkbox"> <span>Dia inteiro</span></label>
+      <div class="hint" id="bloq-hint" hidden>Horário bloqueado: não entra nos horários livres, fica só na Agenda Psi (não vai ao Google Agenda) e não conta no Financeiro.</div>
     </div>
     <div class="pane" id="grp-sessao">
     <label for="f-paciente">Paciente
@@ -1099,7 +1117,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     </div>
     <label class="check" id="grp-allhora" for="f-allhora" hidden><input id="f-allhora" type="checkbox"> <span id="lbl-allhora"></span></label>
     <div class="pane" id="grp-rep">
-      <label for="f-rep">Repetir toda semana, no mesmo dia e horário
+      <label for="f-rep"><span id="f-replbl">Repetir toda semana, no mesmo dia e horário</span>
         <select id="f-rep"></select>
       </label>
       <div class="hint" id="f-rephint"></div>
@@ -1135,6 +1153,41 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       </div>
     </div>
   </form>
+</div>
+<div class="overlay" id="lvov" hidden>
+  <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="lvttl">
+    <h2 id="lvttl">Horários livres</h2>
+    <div class="hint">Mostra só horários vagos, sem nenhum dado de paciente. Sessões, compromissos e bloqueios não entram. Toque em um horário para tirá-lo da lista.</div>
+    <div class="hint" style="margin-bottom:-6px">Dias da semana</div>
+    <div class="seg7" id="lv-dias"></div>
+    <div class="two">
+      <label for="lv-ini">Das<input id="lv-ini" type="time" step="300" value="09:00"></label>
+      <label for="lv-fim">Até<input id="lv-fim" type="time" step="300" value="21:00"></label>
+    </div>
+    <div class="two">
+      <label for="lv-dur">Sessão (min)<input id="lv-dur" type="number" min="10" max="240" step="5" inputmode="numeric" value="50"></label>
+      <label for="lv-gap">Intervalo (min)<input id="lv-gap" type="number" min="0" max="60" step="5" inputmode="numeric" value="5"></label>
+    </div>
+    <div class="two">
+      <label for="lv-sem">Próximas semanas<select id="lv-sem"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+      <label for="lv-local">Local (opcional)<input id="lv-local" type="text" maxlength="40" placeholder="Ex.: Clínica"></label>
+    </div>
+    <div id="lv-res"></div>
+    <img id="lv-img" alt="Imagem dos horários livres" hidden>
+    <div class="actions">
+      <div class="r">
+        <button type="button" class="ghost" id="lv-close">Fechar</button>
+        <button type="button" class="ghost" id="lv-copy">Copiar texto</button>
+        <button type="button" class="cta" id="lv-make">Gerar imagem</button>
+      </div>
+    </div>
+    <div class="actions" id="lv-act2" hidden>
+      <div class="r">
+        <button type="button" class="ghost" id="lv-save">Baixar imagem</button>
+        <button type="button" class="cta" id="lv-share">Enviar no WhatsApp</button>
+      </div>
+    </div>
+  </div>
 </div>
 <div class="overlay" id="cov" hidden>
   <form class="sheet f" id="cform" role="dialog" aria-modal="true" aria-labelledby="cttl" autocomplete="off">
@@ -1258,7 +1311,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   var TRI = { ocultos: [], escuta: [] };
   try { var _t = JSON.parse(localStorage.getItem(LSTRI) || 'null'); if (_t && typeof _t === 'object') TRI = { ocultos: _t.ocultos || [], escuta: _t.escuta || [] }; } catch (e) {}
   var triOpen = { sem: false, esc: false, oc: false };
-  function ehS(a) { return !!a && a.tipo !== 'pessoal' && a.tipo !== 'clinica'; }   // sessão de paciente (não compromisso, não clínica)
+  function ehS(a) { return !!a && a.tipo !== 'pessoal' && a.tipo !== 'clinica' && !a.bloq; }   // sessão de paciente (não compromisso, não clínica)
   var LSCL = 'agenda-barbara-serra-clinicas-v1';
   var CLIN = [{ id: 'essencia', nome: 'Essência', cor: '#8a5a3c', pct: 50, faixas: [{ id: 'f1', nome: 'Essência', valor: 720 }, { id: 'f2', nome: 'Social', valor: 120 }] }];
   try { var _cl = JSON.parse(localStorage.getItem(LSCL) || 'null'); if (Array.isArray(_cl)) CLIN = _cl; } catch (e) {}
@@ -1337,7 +1390,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
 
   function strip(a) {
     var o = { tipo: a.tipo === 'pessoal' ? 'pessoal' : (a.tipo === 'clinica' ? 'clinica' : 'sessao'), dia: a.dia, hora: a.hora, status: a.status, obs: a.obs || '' };
-    if (o.tipo === 'pessoal') { o.titulo = a.titulo; o.cat = a.cat || 'Pessoal'; o.fim = a.fim || ''; o.local = a.local || ''; }
+    if (o.tipo === 'pessoal') { o.titulo = a.titulo; o.cat = a.cat || 'Pessoal'; o.fim = a.fim || ''; o.local = a.local || ''; if (a.bloq) o.bloq = true; }
     else if (o.tipo === 'clinica') { o.clinica = a.clinica || ''; o.cnome = a.cnome || ''; o.ccor = a.ccor || ''; o.faixa = a.faixa || ''; o.fnome = a.fnome || ''; o.prim = a.prim || ''; o.valor = +a.valor || 0; o.pct = +a.pct || 0; o.parte = +a.parte || 0; o.pago = !!a.pago; o.pagoEm = a.pagoEm || ''; }
     else {
       o.paciente = a.paciente; o.servico = a.servico; o.snome = a.snome || ''; o.modalidade = a.modalidade; o.valor = a.valor;
@@ -1673,7 +1726,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var wkc = appts.filter(function (a) { return days.indexOf(a.dia) > -1 && !inat(a) && a.tipo === 'clinica'; });
     var prev = wk.reduce(function (s, a) { return s + (+a.valor || 0); }, 0) + wkc.reduce(function (s, a) { return s + (+a.parte || 0); }, 0);
     var rec = wk.filter(function (a) { return a.pago; }).reduce(function (s, a) { return s + (+a.valor || 0); }, 0) + wkc.filter(function (a) { return a.pago; }).reduce(function (s, a) { return s + (+a.parte || 0); }, 0);
-    var hj = appts.filter(function (a) { return a.dia === today && !inat(a); });
+    var hj = appts.filter(function (a) { return a.dia === today && !inat(a) && !a.bloq; });
     var hoje = hj.length;
     var hs = hj.filter(function (a) { return a.tipo !== 'pessoal'; }).length;
     var hc = hoje - hs;
@@ -1690,7 +1743,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var fm = function (d, y) { return d.toLocaleDateString('pt-BR', y ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }).replace(/\./g, ''); };
     $('weeklabel').textContent = fm(a, false) + ' – ' + fm(b, true);
     for (var i = 0; i < 7; i++) {
-      var d = addDays(ws, i), n = byDay(d).filter(function (x) { return !inat(x); }).length, dots = '';
+      var d = addDays(ws, i), n = byDay(d).filter(function (x) { return !inat(x) && !x.bloq; }).length, dots = '';
       for (var k = 0; k < Math.min(n, 4); k++) dots += '<u></u>';
       var dt = parse(d);
       html += '<button class="day' + (d === sel ? ' sel' : '') + (d === today ? ' today' : '') + '" data-d="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' +
@@ -1707,6 +1760,11 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         '<span class="who"><b>' + cn + '</b><small class="num">' + esc(a.hora + (a.fnome ? ' · ' + a.fnome : '') + (a.parte > 0 ? ' · sua parte ' + money(a.parte) : (/volunt/i.test(a.fnome || '') ? '' : ' · sem remuneração'))) + '</small></span>' +
         '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
         '<span class="val num">' + (a.parte > 0 ? money(a.parte) : '') + (a.parte > 0 && a.pago ? ' · <span class="paid">recebido</span>' : '') + '</span></span></button>';
+    }
+    if (a.tipo === 'pessoal' && a.bloq) {
+      return '<button class="appt pessoal bloq s-' + esc(a.status) + '" data-id="' + esc(a.id) + '">' +
+        '<span class="who"><b><svg class="lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> ' + esc(a.titulo || 'Bloqueado') + '</b><small class="num">' + esc(a.hora + (a.fim ? '–' + a.fim : '')) + '</small></span>' +
+        '<span class="side"><span class="pill">Bloqueado</span></span></button>';
     }
     if (a.tipo === 'pessoal') {
       var meta = [a.hora + (a.fim ? '–' + a.fim : ''), a.cat || 'Pessoal'];
@@ -1779,8 +1837,18 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       ? (s.sub ? s.sub + '. ' : '') + 'Lance ' + money(s.valor) + ' na primeira sessão e R$ 0,00 nas demais.'
       : '';
   }
+  function bloqDias(d, v) {
+    var m = /^([sud]):(\d+)$/.exec(String(v)), out = [];
+    if (!d) return out;
+    if (!m) return [d];
+    var n = +m[2], i;
+    if (m[1] === 's') { for (i = 0; i < n; i++) out.push(addDays(d, 7 * i)); }
+    else { for (i = 0; i < 7 * n; i++) { var x = addDays(d, i), w = parse(x).getDay(); if (m[1] === 'd' || (w > 0 && w < 6)) out.push(x); } }
+    return out;
+  }
   function repHint() {
     var n = parseInt($('f-rep').value, 10) || 1, d = $('f-dia').value, el = $('f-rephint');
+    if (bloqMode) { var ds0 = bloqDias(d, $('f-rep').value); el.textContent = ds0.length > 1 ? 'Serão ' + ds0.length + ' bloqueios, do dia ' + fmtBr(ds0[0]).slice(0, 5) + ' ao dia ' + fmtBr(ds0[ds0.length - 1]).slice(0, 5) + '.' : ''; return; }
     if (n < 2 || !d) { el.textContent = ''; return; }
     var ds = [], i; for (i = 0; i < n; i++) ds.push(fmtBr(addDays(d, 7 * i)).slice(0, 5));
     var id = $('f-servico').value, s = SERVICES.filter(function (x) { return x.id === id; })[0];
@@ -1788,16 +1856,13 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       (tipo !== 'pessoal' && s && s.pacote ? ' O valor fica na primeira; as demais entram como "incluída no pacote".' : '');
   }
   function suggestRep() {
-    if (editing || tipo === 'pessoal') return;
+    if (editing || tipo === 'pessoal' || bloqMode) return;
     var id = $('f-servico').value, s = SERVICES.filter(function (x) { return x.id === id; })[0];
     var m = s && /(\d+)\s*sess/i.exec((s.sub || '') + ' ' + (s.nome || ''));
     if (m && s.pacote && +m[1] > 1 && +m[1] <= 12) { $('f-rep').value = String(+m[1]); }
     repHint();
   }
-  (function () {
-    var h = ''; for (var i = 1; i <= 12; i++) h += '<option value="' + i + '">' + (i === 1 ? 'Não repetir (só esta sessão)' : i + ' sessões no total (com esta)') + '</option>';
-    $('f-rep').innerHTML = h;
-  })();
+
   $('f-rep').addEventListener('change', repHint);
   $('f-dia').addEventListener('change', repHint);
   function conflict() {
@@ -1812,16 +1877,16 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     remarcando = !!(opts.remarcar && editing);
     delArmed = false;
     var a = editing || { tipo: opts.tipo || 'sessao', paciente: opts.paciente || '', titulo: '', cat: 'Pessoal', fim: '', local: '',
-      servico: opts.servico || 'individual', modalidade: opts.mod === 'Online' ? 'Online' : 'Presencial', dia: opts.dia || sel, hora: opts.hora || '09:00',
+      bloq: !!opts.bloq, servico: opts.servico || 'individual', modalidade: opts.mod === 'Online' ? 'Online' : 'Presencial', dia: opts.dia || sel, hora: opts.hora || '09:00',
       valor: 100, status: 'agendado', pago: false, obs: '' };
-    var t = a.tipo === 'pessoal' ? 'pessoal' : 'sessao';
+    var t = a.tipo === 'pessoal' ? (a.bloq ? 'bloqueio' : 'pessoal') : 'sessao';
     setTipo(t);
     $('f-tipo').hidden = !!editing;
-    $('formttl').textContent = remarcando ? 'Remarcar sessão' : (editing ? 'Editar ' : 'Novo ') + (t === 'pessoal' ? 'compromisso' : 'agendamento');
+    $('formttl').textContent = remarcando ? 'Remarcar sessão' : (editing ? 'Editar ' : 'Novo ') + (t === 'bloqueio' ? 'bloqueio' : t === 'pessoal' ? 'compromisso' : 'agendamento');
     $('f-paciente').value = a.paciente || '';
     $('f-titulo').value = a.titulo || '';
     $('f-cat').value = a.cat || 'Pessoal';
-    $('f-fim').value = a.fim || '';
+    $('f-fim').value = a.fim || ''; $('f-diaint').checked = !!(a.bloq && a.hora === '00:00' && a.fim === '23:59'); diaInt();
     $('f-local').value = a.local || '';
     $('f-servico').value = a.servico || 'individual';
     setMod(a.modalidade || 'Presencial');
@@ -1862,7 +1927,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     $('f-fuso').value = a.fuso || (findPat(a.paciente) || {}).fuso || 'manaus';
     syncFusoForm(); $('grp-allhora').hidden = true; updateAllHora();
     $('overlay').hidden = false;
-    setTimeout(function () { (remarcando ? $('f-dia') : t === 'pessoal' ? $('f-titulo') : $('f-paciente')).focus(); }, 30);
+    setTimeout(function () { (remarcando ? $('f-dia') : (t === 'pessoal' || t === 'bloqueio') ? $('f-titulo') : $('f-paciente')).focus(); }, 30);
   }
   /* horário do paciente (outro fuso) e aplicação do novo horário ao pacote */
   function somaH(h, d) { if (!h) return ''; var m = h.split(':'); return pad((((+m[0] + d) % 24) + 24) % 24) + ':' + (m[1] || '00'); }
@@ -2034,6 +2099,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     e.preventDefault();
     var pes = tipo === 'pessoal';
     var nome = $('f-paciente').value.trim(), tit = $('f-titulo').value.trim();
+    if (bloqMode && !tit) tit = 'Bloqueado';
     if (pes ? !tit : !nome) { (pes ? $('f-titulo') : $('f-paciente')).focus(); return; }
     var a = Object.assign({}, editing || {}, {
       id: editing ? editing.id : null,
@@ -2050,7 +2116,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       origRem = Object.assign({}, editing, { status: 'remarcado', valor: 0, pago: false, pagoEm: '', remarcadoPara: a.dia, remarcadoParaHora: a.hora });
     }
     if (pes) {
-      a.titulo = tit; a.cat = $('f-cat').value; a.fim = $('f-fim').value; a.local = $('f-local').value.trim();
+      a.titulo = tit; a.cat = bloqMode ? 'Bloqueio' : $('f-cat').value; a.fim = $('f-fim').value; a.local = bloqMode ? '' : $('f-local').value.trim();
+      if (bloqMode) { a.bloq = true; if (a.fim && a.fim <= a.hora) { toast('O término precisa ser depois do início.'); return; } } else { delete a.bloq; }
     } else {
       a.paciente = nome; a.servico = $('f-servico').value; a.snome = svcName(a.servico); a.modalidade = modality;
       a.valor = Math.max(0, parseFloat($('f-valor').value) || 0); a.pago = $('f-pago').value === '1';
@@ -2063,6 +2130,12 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     if (!a.dia || !a.hora) return;
     var outras = (editing && !pes && !$('grp-allhora').hidden && $('f-allhora').checked && a.hora !== editing.hora) ? cadeiaRestante(editing) : [];
     var mudouFuso = (editing && !pes && a.fuso !== (editing.fuso || (findPat(nome) || {}).fuso || 'manaus')) ? appts.filter(function (x) { return ehS(x) && x.id !== editing.id && String(x.paciente || '').trim().toLowerCase() === nome.toLowerCase() && (x.fuso || 'manaus') !== a.fuso && !outras.some(function (o) { return o.id === x.id; }); }) : [];
+    if (bloqMode && !editing && /^[sud]:/.test($('f-rep').value)) {
+      var dl = bloqDias(a.dia, $('f-rep').value), lb = [], bs = Date.now().toString(36);
+      dl.forEach(function (dd, i) { lb.push(Object.assign({}, a, { id: 'a' + bs + (i < 10 ? '00' : i < 100 ? '0' : '') + i, dia: dd })); });
+      saveMany(lb).then(function () { sel = a.dia; closeForm(); render(); toast(lb.length + ' bloqueios criados'); }, function () { toast('Não foi possível salvar. Tente de novo.'); });
+      return;
+    }
     var reps = editing ? 1 : (parseInt($('f-rep').value, 10) || 1);
     if (reps > 1) {
       var lote = [], base = Date.now().toString(36);
@@ -2582,14 +2655,42 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       return '<option value="' + k + '">' + (t === 'pessoal' && k === 'realizado' ? 'Concluído' : STATUS[k]) + '</option>';
     }).join('');
   }
+  var bloqMode = false;
+  function diaInt() {
+    var on = bloqMode && $('f-diaint').checked;
+    if (on) { $('f-hora').value = '00:00'; $('f-fim').value = '23:59'; }
+    $('f-hora').disabled = on; $('f-fim').disabled = on;
+  }
+  $('f-diaint').addEventListener('change', function () { if (!this.checked && $('f-hora').value === '00:00') { $('f-hora').value = '09:00'; $('f-fim').value = ''; } diaInt(); });
+  function repOpts() {
+    var h = '';
+    if (bloqMode) {
+      h = '<option value="1">Não repetir (só este dia)</option>';
+      [4, 8, 12, 26, 52].forEach(function (n) { h += '<option value="s:' + n + '">Toda semana, por ' + n + ' semanas</option>'; });
+      [1, 2, 4, 8, 12].forEach(function (n) { h += '<option value="u:' + n + '">Segunda a sexta, por ' + n + (n === 1 ? ' semana' : ' semanas') + '</option>'; });
+      [1, 2, 4, 8, 12].forEach(function (n) { h += '<option value="d:' + n + '">Todos os dias, por ' + n + (n === 1 ? ' semana' : ' semanas') + '</option>'; });
+      $('f-replbl').textContent = 'Repetir este bloqueio';
+    } else {
+      for (var i = 1; i <= 12; i++) h += '<option value="' + i + '">' + (i === 1 ? 'Não repetir (só esta sessão)' : i + ' sessões no total (com esta)') + '</option>';
+      $('f-replbl').textContent = 'Repetir toda semana, no mesmo dia e horário';
+    }
+    $('f-rep').innerHTML = h; $('f-rep').value = '1';
+  }
   function setTipo(t) {
-    tipo = t;
+    bloqMode = t === 'bloqueio';
+    tipo = bloqMode ? 'pessoal' : t;
     Array.prototype.forEach.call($('f-tipo').children, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === t)); });
-    var p = t === 'pessoal';
+    var p = tipo === 'pessoal';
     $('grp-pessoal').hidden = !p; $('grp-sessao').hidden = p; $('grp-pago').hidden = p; $('lbl-valor').hidden = p;
-    $('f-paciente').required = !p; $('f-titulo').required = p;
+    $('f-paciente').required = !p; $('f-titulo').required = p && !bloqMode;
+    $('f-cat').parentNode.hidden = bloqMode; $('lbl-local').hidden = bloqMode;
+    $('grp-dia-int').hidden = !bloqMode; $('bloq-hint').hidden = !bloqMode;
+    $('f-titulo').placeholder = bloqMode ? 'Motivo (opcional): almoço, feriado, folga…' : 'Ex.: supervisão, consulta médica, reunião da escola';
+    if (!bloqMode) { $('f-diaint').checked = false; diaInt(); }
+    var ant = $('f-rep').getAttribute('data-bm');
+    if (ant !== String(bloqMode)) { repOpts(); $('f-rep').setAttribute('data-bm', String(bloqMode)); }
     var keep = $('f-status').value;
-    fillStatus(t);
+    fillStatus(tipo);
     if (keep) $('f-status').value = keep;
     if ($('f-status').selectedIndex < 0) $('f-status').value = 'agendado';
   }
@@ -2600,6 +2701,139 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   }
   $('f-tipo').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setTipo(b.getAttribute('data-v')); });
   $('newpers').addEventListener('click', function () { openForm({ dia: sel, tipo: 'pessoal' }); });
+
+  /* ---------- Horários livres (para enviar à clínica) ---------- */
+  var LSLV = 'agenda-psi-livres-v1', WDL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], WDI = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+  var lv = { dias: [1], ini: '09:00', fim: '21:00', dur: 50, gap: 5, sem: 2, local: '' }, lvOff = {}, lvBlob = null;
+  try { var _l = JSON.parse(localStorage.getItem(LSLV) || 'null'); if (_l) lv = Object.assign(lv, _l); } catch (e) {}
+  function tmin(h) { var q = String(h || '0:0').split(':'); return (+q[0] || 0) * 60 + (+q[1] || 0); }
+  function mhm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function lvSlots() {
+    var out = [], today = ymd(new Date()), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+    var dur = Math.max(10, +lv.dur || 50), gap = Math.max(0, +lv.gap || 0), ini = tmin(lv.ini), fim = tmin(lv.fim);
+    var d0 = today, i, n = (+lv.sem || 1) * 7;
+    for (i = 0; i < n; i++) {
+      var d = addDays(d0, i), w = parse(d).getDay();
+      if (lv.dias.indexOf(w) < 0) continue;
+      var busy = appts.filter(function (a) { return a.dia === d && !inat(a) && a.hora; }).map(function (a) {
+        var b = tmin(a.hora), e = a.fim ? tmin(a.fim) : b + (a.bloq || a.tipo === 'pessoal' ? 60 : dur);
+        if (e <= b) e = b + 60;
+        return [b, e];
+      });
+      var sl = [];
+      for (var t = ini; t + dur <= fim; t += dur + gap) {
+        if (d === today && t <= nm + 15) continue;
+        var ok = busy.every(function (x) { return t + dur + gap <= x[0] || x[1] + gap <= t; });
+        if (ok) sl.push(mhm(t));
+      }
+      out.push({ dia: d, w: w, slots: sl });
+    }
+    return out;
+  }
+  function lvAtivos() {
+    return lvSlots().map(function (g) { return { dia: g.dia, w: g.w, slots: g.slots.filter(function (h) { return !lvOff[g.dia + ' ' + h]; }) }; });
+  }
+  function lvDiaTxt(g) { var d = parse(g.dia); return WDL[g.w].charAt(0).toUpperCase() + WDL[g.w].slice(1) + ', ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1); }
+  function lvPaint() {
+    $('lv-dias').innerHTML = WDI.map(function (l, i) { return '<button type="button" data-w="' + i + '" aria-pressed="' + (lv.dias.indexOf(i) > -1) + '" title="' + WDL[i] + '">' + l + '</button>'; }).join('');
+    var gs = lvSlots(), h = '';
+    if (!lv.dias.length) h = '<div class="note">Escolha ao menos um dia da semana.</div>';
+    else gs.forEach(function (g) {
+      h += '<div class="lvdia">' + esc(lvDiaTxt(g)) + '</div>' + (g.slots.length ? '<div class="lvchips">' + g.slots.map(function (x) {
+        return '<button type="button" data-k="' + g.dia + ' ' + x + '"' + (lvOff[g.dia + ' ' + x] ? ' class="off"' : '') + '>' + x + '</button>'; }).join('') + '</div>' : '<div class="hint">Sem horários livres neste dia.</div>');
+    });
+    $('lv-res').innerHTML = h;
+    $('lv-img').hidden = true; $('lv-act2').hidden = true; lvBlob = null;
+  }
+  function lvSave() { try { localStorage.setItem(LSLV, JSON.stringify(lv)); } catch (e) {} }
+  function lvRead() {
+    lv.ini = $('lv-ini').value || '09:00'; lv.fim = $('lv-fim').value || '21:00';
+    lv.dur = +$('lv-dur').value || 50; lv.gap = Math.max(0, +$('lv-gap').value || 0);
+    lv.sem = +$('lv-sem').value || 2; lv.local = $('lv-local').value.trim(); lvSave();
+  }
+  function lvOpen() {
+    $('lv-ini').value = lv.ini; $('lv-fim').value = lv.fim; $('lv-dur').value = lv.dur; $('lv-gap').value = lv.gap; $('lv-sem').value = String(lv.sem); $('lv-local').value = lv.local || '';
+    lvOff = {}; lvPaint(); $('lvov').hidden = false;
+  }
+  $('newlivres').addEventListener('click', lvOpen);
+  $('lv-close').addEventListener('click', function () { $('lvov').hidden = true; });
+  $('lv-dias').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var w = +b.getAttribute('data-w'), i = lv.dias.indexOf(w);
+    if (i > -1) lv.dias.splice(i, 1); else lv.dias.push(w); lv.dias.sort(); lvSave(); lvPaint();
+  });
+  ['lv-ini', 'lv-fim', 'lv-dur', 'lv-gap', 'lv-sem', 'lv-local'].forEach(function (id) { $(id).addEventListener('change', function () { lvRead(); lvPaint(); }); });
+  $('lv-res').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.getAttribute('data-k');
+    if (lvOff[k]) delete lvOff[k]; else lvOff[k] = 1; lvPaint();
+  });
+  function lvTexto() {
+    var gs = lvAtivos().filter(function (g) { return g.slots.length; });
+    if (!gs.length) return '';
+    var t = 'Olá! Segue minha disponibilidade' + (lv.local ? ' (' + lv.local + ')' : '') + ':\n\n';
+    gs.forEach(function (g) { t += '*' + lvDiaTxt(g) + '*\n' + g.slots.join(' · ') + '\n\n'; });
+    t += 'Atendimentos de ' + (+lv.dur || 50) + ' min. Qual horário fica melhor?\nPsi Bárbara Serra Oliveira';
+    return t;
+  }
+  $('lv-copy').addEventListener('click', function () {
+    lvRead(); var t = lvTexto(); if (!t) { toast('Nenhum horário livre para copiar.'); return; }
+    var ok = function () { toast('Texto copiado. É só colar no WhatsApp.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { lvFallback(t); }); else lvFallback(t);
+  });
+  function lvFallback(t) {
+    var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Texto copiado. É só colar no WhatsApp.'); } catch (e) { toast('Não consegui copiar. Tente de novo.'); }
+    document.body.removeChild(ta);
+  }
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function lvDraw() {
+    var gs = lvAtivos().filter(function (g) { return g.slots.length; });
+    if (!gs.length) return null;
+    var W = 1080, PADX = 70, cols = 5, gapx = 14, cw = (W - PADX * 2 - gapx * (cols - 1)) / cols, ch = 76, gapy = 14, y0 = 330, y = y0, i;
+    gs.forEach(function (g) { y += 74 + Math.ceil(g.slots.length / cols) * (ch + gapy) + 18; });
+    var H = Math.max(1100, y + 230);
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var c = cv.getContext('2d');
+    var F = 'Georgia, "Times New Roman", serif', S = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    c.fillStyle = '#F6F2E9'; c.fillRect(0, 0, W, H);
+    var lg = document.querySelector('.head img'), tx = PADX;
+    if (lg && lg.naturalWidth) { var lh = 190, lw = lh * lg.naturalWidth / lg.naturalHeight; c.drawImage(lg, PADX - 10, 40, lw, lh); tx = PADX + lw + 34; }
+    c.textAlign = 'left'; c.fillStyle = '#4F5B36'; c.font = '700 56px ' + F; c.fillText('Horários disponíveis', tx, 142);
+    c.font = '400 30px ' + S; c.fillStyle = '#7A7358'; c.fillText(lv.local ? lv.local : 'Atendimentos de ' + (+lv.dur || 50) + ' minutos', tx, 194);
+    c.fillStyle = '#B08D4F'; c.fillRect(PADX, 268, W - PADX * 2, 4);
+    y = y0; c.textAlign = 'left';
+    gs.forEach(function (g) {
+      c.fillStyle = '#4F5B36'; c.font = '700 44px ' + F; c.fillText(lvDiaTxt(g), PADX, y + 24);
+      c.fillStyle = '#B08D4F'; c.fillRect(PADX, y + 40, 90, 4);
+      y += 74;
+      g.slots.forEach(function (h, k) {
+        var col = k % cols, row = Math.floor(k / cols), x = PADX + col * (cw + gapx), yy = y + row * (ch + gapy);
+        c.fillStyle = '#FFFFFF'; rr(c, x, yy, cw, ch, 20); c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#B08D4F'; c.stroke();
+        c.fillStyle = '#3F4A2B'; c.font = '600 38px ' + S; c.textAlign = 'center'; c.fillText(h, x + cw / 2, yy + 51); c.textAlign = 'left';
+      });
+      y += Math.ceil(g.slots.length / cols) * (ch + gapy) + 18;
+    });
+    c.fillStyle = '#4F5B36'; c.fillRect(0, H - 150, W, 150);
+    c.textAlign = 'center'; c.fillStyle = '#F6F2E9'; c.font = '700 44px ' + F; c.fillText('Psi Bárbara Serra Oliveira', W / 2, H - 78);
+    c.font = '400 28px ' + S; c.fillStyle = '#E7DDBF'; c.fillText('Atendimentos de ' + (+lv.dur || 50) + ' min · Responda com o horário de preferência', W / 2, H - 34);
+    return cv;
+  }
+  $('lv-make').addEventListener('click', function () {
+    lvRead(); var cv = lvDraw(); if (!cv) { toast('Nenhum horário livre para gerar.'); return; }
+    cv.toBlob(function (b) {
+      if (!b) { toast('Não foi possível gerar a imagem.'); return; }
+      lvBlob = b; var im = $('lv-img'); try { URL.revokeObjectURL(im.src); } catch (e) {}
+      im.src = URL.createObjectURL(b); im.hidden = false; $('lv-act2').hidden = false; try { im.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }, 'image/png');
+  });
+  $('lv-save').addEventListener('click', function () {
+    if (!lvBlob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(lvBlob); a.download = 'horarios-livres.png'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast('Imagem salva no aparelho');
+  });
+  $('lv-share').addEventListener('click', function () {
+    if (!lvBlob) return; var f; try { f = new File([lvBlob], 'horarios-livres.png', { type: 'image/png' }); } catch (e) { f = null; }
+    if (f && navigator.canShare && navigator.canShare({ files: [f] }) && navigator.share) navigator.share({ files: [f] }).catch(function () {});
+    else { $('lv-save').click(); toast('Imagem salva. Anexe no WhatsApp.'); }
+  });
+  $('newblock').addEventListener('click', function () { openForm({ dia: sel, tipo: 'pessoal', bloq: true }); });
   $('f-wa').addEventListener('click', function () {
     var u = editing && waSessao(editing);
     if (u) window.open(u, '_blank', 'noopener'); else toast('Paciente sem WhatsApp cadastrado');
@@ -2777,7 +3011,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       (done.length ? '<div class="hint" style="margin:14px 0 4px">Concluídas</div>' + done.slice(0, 8).map(row).join('') : '');
 
     var end = addDays(today, 14);
-    var ev = appts.filter(function (a) { return a.tipo === 'pessoal' && !inat(a) && a.dia >= today && a.dia <= end; })
+    var ev = appts.filter(function (a) { return a.tipo === 'pessoal' && !a.bloq && !inat(a) && a.dia >= today && a.dia <= end; })
       .sort(function (a, b) { return (a.dia + a.hora).localeCompare(b.dia + b.hora); });
     var html = '', last = '';
     ev.forEach(function (a) {
@@ -3540,7 +3774,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     clearTimeout(showErr.h); showErr.h = setTimeout(function () { b.hidden = true; }, 12000);
   }
   window.addEventListener('error', function (e) { showErr('Erro na página: ' + (e && e.message)); });
-  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov', 'cov', 'clov', 'rpov', 'dov', 'rdov'].map(function (id) { return $(id); }).filter(Boolean);
+  var sheets = ['overlay', 'poverlay', 'ioverlay', 'soverlay', 'gov', 'bellov', 'cov', 'clov', 'rpov', 'dov', 'rdov', 'lvov'].map(function (id) { return $(id); }).filter(Boolean);
   var savedY = 0;
   var mo = new MutationObserver(function () {
     var openEl = sheets.filter(function (o) { return !o.hidden; })[0];
