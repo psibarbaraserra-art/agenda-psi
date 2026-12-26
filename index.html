@@ -49,7 +49,7 @@ body::after{display:none!important}
 .planobar>span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .planobar .seg{flex:1;min-width:190px}
 .plchip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;background:#EFE7D3;color:#4F5B36;cursor:pointer}
-.plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
+.rsr{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.rsr .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rsr .t b{font-size:16px}.rsr small{display:block;color:var(--muted);margin-top:2px}.rsr .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rsb{border:1.5px solid #B08D4F;background:#FBF3DF;color:#7A5A1E;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}.rsb.ok{background:#4F5B36;border-color:#4F5B36;color:#fff}.rsq{border:1px dashed #B08D4F;background:transparent;color:#7A5A1E;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}.rsq.set{border-style:solid;background:#EFE7D3;color:#4F5B36}.rswarn{color:#A5663F;font-size:12.5px;font-weight:600}.rssum{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 2px}.rssum span{background:#EFE7D3;border-radius:10px;padding:6px 10px;font-size:13px;color:#4F5B36}.rssum span b{font-size:15px}.plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
 button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
 .grhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 2px;padding:6px 10px;border-radius:10px;background:#EFE7D3;color:#4F5B36;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase}.grhead b{background:#4F5B36;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
 .frow{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:14px 0 8px}
@@ -702,6 +702,13 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
             <button class="ghost" id="fnext" aria-label="Próximo mês">&rsaquo;</button>
           </div>
         </div>
+        <div class="tabs" id="fview" style="margin:0 0 10px"><button class="tab" data-fv="rec" aria-selected="true">Recebimentos</button><button class="tab" data-fv="rs" aria-selected="false">Receita Saúde <b id="rsbadge"></b></button></div>
+        <div id="rspane" hidden>
+          <div class="tabs" id="rsfilters" style="margin:0 0 6px"><button class="tab" data-r="falta" aria-selected="true">Faltam lançar</button><button class="tab" data-r="lancadas" aria-selected="false">Lançados</button><button class="tab" data-r="todas" aria-selected="false">Todos</button></div>
+          <div class="rssum" id="rssum"></div>
+          <div id="rslist"></div>
+        </div>
+        <div id="recpane">
         <div class="kpis" id="fkpis"></div>
         <div class="frow"><div class="tabs" id="ffilters" style="margin:0">
           <button class="tab" data-f="todas" aria-selected="true">Todas</button>
@@ -714,6 +721,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         </div>
         </div>
         <div id="flist"></div>
+        </div>
       </section>
       <aside class="stackbtn">
         <section class="panel">
@@ -1414,6 +1422,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     else {
       o.paciente = a.paciente; o.servico = a.servico; o.snome = a.snome || ''; o.modalidade = a.modalidade; o.valor = a.valor;
       o.pago = !!a.pago; o.forma = a.forma || 'Pix'; o.pagoEm = a.pagoEm || ''; if (a.mesRef) o.mesRef = String(a.mesRef).slice(0, 7);
+      if (a.rs) { o.rs = '1'; o.rsEm = a.rsEm || ''; } if (a.rsq) o.rsq = String(a.rsq);
     }
     return o;
   }
@@ -2150,6 +2159,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       if (planoF && pf && planoPat(pf) !== planoF) { pf.plano = planoF; try { psave(pf); } catch (e) {} }
       a.pagoEm = a.pago ? ($('f-pagoem').value || (editing && editing.pagoEm) || ymd(new Date())) : '';
       a.mesRef = a.pago ? $('f-mesref').value : '';
+      if (!a.pago && a.rs) { a.rs = ''; a.rsEm = ''; toast('Atenção: este pagamento estava lançado na Receita Saúde. Confira lá.'); }
     }
     if (!a.dia || !a.hora) return;
     var outras = (editing && !pes && !$('grp-allhora').hidden && $('f-allhora').checked && a.hora !== editing.hora) ? cadeiaRestante(editing) : [];
@@ -4283,7 +4293,58 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         '<div class="totbox"><div class="fim"><span>Total recebido</span><b class="num">' + money(rec) + '</b></div></div>' + blocoRep
       : '<div class="note">Nenhum valor recebido neste mês.</div>' + blocoRep;
     $('svclist-fin').innerHTML = svcHtml(true);
+    try { renderRS(); } catch (e) {}
   }
+
+  /* ---------- Receita Saúde: o que foi pago e se já foi lançado ---------- */
+  var finView = 'rec', rsFilter = 'falta';
+  function rsRows() {
+    return appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && (+a.valor || 0) > 0 && String(a.pagoEm || a.dia).slice(0, 7) === finMonth; })
+      .sort(function (x, y) { return String(x.pagoEm || x.dia).localeCompare(String(y.pagoEm || y.dia)) || String(x.paciente).localeCompare(String(y.paciente), 'pt-BR'); });
+  }
+  function rsPagador(a) {
+    var p = findPat(a.paciente);
+    if (!p) return { sem: true, nome: a.paciente, cpf: '', casal: false };
+    if (!isCasal(p)) return { nome: p.nome, cpf: p.cpf || '', casal: false };
+    var i = a.rsq === '2' ? 2 : (a.rsq === '1' ? 1 : 0);
+    if (!i) return { nome: p.nome, cpf: '', casal: true, pend: true, n1: p.n1 || firstName(p.nome), n2: p.n2 || 'Pessoa 2' };
+    return { nome: (i === 1 ? p.n1 : p.n2) || p.nome, cpf: (i === 1 ? p.cpf : p.cpf2) || '', casal: true, i: i, n1: p.n1 || firstName(p.nome), n2: p.n2 || 'Pessoa 2' };
+  }
+  function renderRS() {
+    var all = rsRows(), faltam = all.filter(function (a) { return !a.rs; }), tot = faltam.reduce(function (t, a) { return t + (+a.valor || 0); }, 0);
+    $('rsbadge').textContent = faltam.length ? '· ' + faltam.length : '';
+    $('rssum').innerHTML = '<span><b class="num">' + faltam.length + '</b> faltam lançar</span><span><b class="num">' + (all.length - faltam.length) + '</b> lançados</span>' + (faltam.length ? '<span>A lançar: <b class="num">' + money(tot) + '</b></span>' : '');
+    var l = all.filter(function (a) { return rsFilter === 'falta' ? !a.rs : (rsFilter === 'lancadas' ? !!a.rs : true); });
+    $('rslist').innerHTML = l.length ? l.map(function (a) {
+      var q = rsPagador(a), cpf = q.cpf ? esc(q.cpf) : '', ok = !!a.rs;
+      var l2 = (q.sem ? '<span class="rswarn">Ficha não encontrada</span>' : (q.pend ? '<span class="rswarn">Escolha quem pagou</span>' : (cpf ? 'CPF ' + cpf : '<span class="rswarn">CPF faltando na ficha</span>'))) +
+        ' · Pago em ' + esc(fmtBr(a.pagoEm || a.dia).slice(0, 5)) + ' · <b class="num">' + money(a.valor) + '</b>';
+      return '<div class="rsr"><div class="t"><div><b>' + esc(q.nome) + '</b><small class="num">' + l2 + '</small></div></div><div class="acts">' +
+        (q.casal ? '<button type="button" class="rsq' + (q.pend ? '' : ' set') + '" data-rsq="' + esc(a.id) + '" title="Toque para escolher quem pagou">' + (q.pend ? 'Quem pagou?' : 'Pagou: ' + esc(firstName(q.nome))) + ' ▾</button>' : '') +
+        (cpf ? '<button type="button" class="lnk" data-rscpf="' + esc(q.cpf) + '">Copiar CPF</button>' : '') +
+        '<button type="button" class="rsb' + (ok ? ' ok' : '') + '" data-rs="' + esc(a.id) + '">' + (ok ? 'Lançado ✓' : 'Falta lançar') + '</button></div></div>';
+    }).join('') : '<div class="note">' + (rsFilter === 'falta' ? (all.length ? 'Tudo lançado neste mês. ✓' : 'Nenhum pagamento de paciente em ' + esc(monthLabel(finMonth)) + '.') : 'Nada por aqui.') + '</div>';
+    $('rspane').hidden = finView !== 'rs'; $('recpane').hidden = finView === 'rs';
+    Array.prototype.forEach.call($('fview').children, function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-fv') === finView)); });
+  }
+  $('fview').addEventListener('click', function (e) { var b = e.target.closest('[data-fv]'); if (!b) return; finView = b.getAttribute('data-fv'); renderRS(); });
+  $('rsfilters').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-r]'); if (!b) return; rsFilter = b.getAttribute('data-r');
+    Array.prototype.forEach.call($('rsfilters').children, function (x) { x.setAttribute('aria-selected', String(x === b)); }); renderRS();
+  });
+  $('rslist').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var id = t.getAttribute('data-rs') || t.getAttribute('data-rsq'), a = id ? appts.filter(function (x) { return x.id === id; })[0] : null;
+    if (t.hasAttribute('data-rscpf')) {
+      var c = t.getAttribute('data-rscpf');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(function () { toast('CPF copiado'); }, function () { toast(c); }); else toast(c);
+      return;
+    }
+    if (!a) return;
+    if (t.hasAttribute('data-rsq')) { save(Object.assign({}, a, { rsq: a.rsq === '1' ? '2' : '1' })); return; }
+    if (!a.rs) { var q = rsPagador(a); if (q.pend) { toast('Escolha primeiro quem pagou.'); return; } }
+    save(Object.assign({}, a, a.rs ? { rs: '', rsEm: '' } : { rs: '1', rsEm: ymd(new Date()) })).then(function () { toast(a.rs ? 'Voltou para "Falta lançar"' : 'Marcado como lançado ✓'); });
+  });
   $('fprev').addEventListener('click', function () { finMonth = shiftMonth(finMonth, -1); renderFin(); });
   $('fnext').addEventListener('click', function () { finMonth = shiftMonth(finMonth, 1); renderFin(); });
   $('fnow').addEventListener('click', function () { finMonth = ymd(new Date()).slice(0, 7); renderFin(); });
