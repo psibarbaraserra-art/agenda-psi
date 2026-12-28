@@ -3570,19 +3570,37 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   var rdPages = [], rdAss = null, rdAssUrl = '', rdOut = [], rdBusy = 0, rdT = 0;
   function rdMoney(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function rdLinhas(mes) {
-    var all = appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && String(a.pagoEm || a.dia).slice(0, 7) === mes; });
-    var es = { n: 0, v: 0 }, pc = { n: 0, pk: 0, v: 0 };
-    all.forEach(function (a) { var v = +a.valor || 0; if (ehPacote(a)) { pc.n++; pc.v += v; if (v > 0) pc.pk++; } else { es.n++; es.v += v; } });
-    var L = [];
-    if (es.n) L.push({ d: 'Escuta terapêutica (sessões avulsas)', r: es.n + (es.n === 1 ? ' sessão' : ' sessões'), v: es.v });
-    if (pc.n) L.push({ d: 'Planos terapêuticos (pacotes)', r: pc.pk + (pc.pk === 1 ? ' pacote recebido' : ' pacotes recebidos'), v: pc.v });
-    var cs = {}, ord = [];
-    appts.forEach(function (a) {
-      if (a.tipo !== 'clinica' || inat(a) || !a.pago || !(+a.parte > 0) || String(a.pagoEm || a.dia).slice(0, 7) !== mes) return;
-      var k = a.clinica || a.cnome; if (!cs[k]) { cs[k] = { nome: a.cnome || 'Atendimento externo', n: 0, v: 0 }; ord.push(k); }
-      cs[k].n++; cs[k].v += +a.parte || 0;
+    /* mesmas 4 linhas e mesma regra do Financeiro: pago, com valor, contado no mês de recebimento */
+    var all = appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && (+a.valor || 0) > 0 && finRef(a) === mes; });
+    var G4 = {}; ['Escuta individual', 'Escuta casal', 'Plano terapêutico individual', 'Plano terapêutico casal'].forEach(function (k) { G4[k] = { n: 0, v: 0 }; });
+    all.forEach(function (a) {
+      var pc = planoDe(a) === 'pacote', cs = casalDe(a), k = pc ? (cs ? 'Plano terapêutico casal' : 'Plano terapêutico individual') : (cs ? 'Escuta casal' : 'Escuta individual');
+      G4[k].n++; G4[k].v += +a.valor || 0;
     });
-    ord.forEach(function (k) { var c = cs[k]; L.push({ d: c.nome + ' (atendimento externo)', r: c.n + (c.n === 1 ? ' atendimento' : ' atendimentos'), v: c.v }); });
+    var L = [];
+    Object.keys(G4).forEach(function (k) {
+      var g = G4[k]; if (!g.n) return;
+      var pk = k.indexOf('Plano') === 0;
+      L.push({ d: k, r: g.n + (pk ? (g.n === 1 ? ' pacote' : ' pacotes') : (g.n === 1 ? ' sessão' : ' sessões')), v: g.v });
+    });
+    /* locais externos: conta só o que ENTROU (repasses recebidos no mês + atendimentos marcados como recebidos fora de repasse).
+       Se o repasse veio menor que o previsto, a diferença fica só como observação na coluna Referência. */
+    var cs = {}, ord = [], cob = {};
+    function cget(k, nome) { if (!cs[k]) { cs[k] = { nome: nome || 'Atendimento externo', n: 0, v: 0, esp: 0 }; ord.push(k); } return cs[k]; }
+    CLIN.forEach(function (c) { (c.repasses || []).forEach(function (r) { (r.ids || []).forEach(function (i) { cob[i] = true; }); }); });
+    CLIN.forEach(function (c) { (c.repasses || []).forEach(function (r) {
+      if (String(r.em || '').slice(0, 7) !== mes) return;
+      var x = cget(c.id, c.nome); x.n += +r.n || 0; x.v += +r.recebido || 0; x.esp += +r.esperado || 0;
+    }); });
+    appts.forEach(function (a) {
+      if (a.tipo !== 'clinica' || inat(a) || !a.pago || !(+a.parte > 0) || cob[a.id] || String(a.pagoEm || a.dia).slice(0, 7) !== mes) return;
+      var x = cget(a.clinica || a.cnome, a.cnome); x.n++; x.v += +a.parte || 0; x.esp += +a.parte || 0;
+    });
+    ord.forEach(function (k) {
+      var c = cs[k]; if (!(c.v > 0)) return;
+      var falta = c.esp - c.v > 0.004;
+      L.push({ d: c.nome + ' (atendimento externo)', r: c.n + (c.n === 1 ? ' atendimento' : ' atendimentos') + (falta ? ' · previsto ' + rdMoney(c.esp) : ''), v: c.v });
+    });
     return L;
   }
   function rdDescontos() {
