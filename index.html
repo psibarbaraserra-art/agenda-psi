@@ -3654,12 +3654,12 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var L = [['Profissional', DEMO.nome || '-'], ['Registro', 'CRP 20/13.134']]; if (DEMO.cpf) L.push(['CPF', DEMO.cpf]);
     var R = [['Regime', 'Profissional autônoma'], ['Período de referência', ml], ['Data do pagamento', pag ? rdDia(pag) : '-']];
     [['CNPJ', DEMO.cnpj], ['NIT', DEMO.nit], [DEMO.xl || 'Outro', DEMO.xv]].forEach(function (e) { if (e[1]) (L.length <= R.length ? L : R).push(e); });
-    var n0 = Math.max(L.length, R.length), by = y + 44, bh = 36 + n0 * 70 + (DEMO.end ? 70 : 0);
+    var n0 = Math.max(L.length, R.length), PT = (n0 + (DEMO.end ? 1 : 0)) > 4 ? 62 : 70, by = y + 44, bh = 36 + n0 * PT + (DEMO.end ? PT : 0);
     x.fillStyle = SOFT; x.strokeStyle = LINE; x.lineWidth = 2; rr(x, ML, by, LW, bh, 22); x.fill(); x.stroke();
-    function par(arr, cx, w, off) { arr.forEach(function (a, i) { var yy = by + 56 + ((off || 0) + i) * 70; x.textAlign = 'left'; x.fillStyle = MUT; x.font = '600 20px ' + SANS; x.fillText(a[0].toUpperCase(), cx, yy - 8 - 14 + 14); x.fillStyle = INK; x.font = '400 28px ' + SANS; var t = quebra(x, a[1], w)[0] || ''; x.fillText(t, cx, yy + 24); }); }
+    function par(arr, cx, w, off) { arr.forEach(function (a, i) { var yy = by + 56 - (70 - PT) + ((off || 0) + i) * PT; x.textAlign = 'left'; x.fillStyle = MUT; x.font = '600 20px ' + SANS; x.fillText(a[0].toUpperCase(), cx, yy - 8 - 14 + 14); x.fillStyle = INK; x.font = '400 28px ' + SANS; var t = quebra(x, a[1], w)[0] || ''; x.fillText(t, cx, yy + 24); }); }
     par(L, ML + 36, 520); par(R, ML + 600, 420);
     if (DEMO.end) par([['Endereço', DEMO.end]], ML + 36, LW - 72, n0);
-    y = by + bh + 44;
+    y = by + bh + (PT < 70 ? 34 : 44);
     // tabela
     var CW = [110, 380, 270, 160, 154], CX = [ML]; for (var q = 0; q < 4; q++) CX.push(CX[q] + CW[q]);
     var HD = ['Código', 'Descrição', 'Referência', 'Proventos', 'Descontos'];
@@ -3670,8 +3670,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     rdLinhas(mes).forEach(function (l, i) { rows.push({ c: String(i + 1), d: l.d, r: l.r, p: l.v, ds: null }); });
     rdDescontos().forEach(function (dd) { rows.push({ c: dd.c.split(' ')[0], d: dd.d, r: dd.r, p: null, ds: dd.v }); });
     if (!rows.length) rows.push({ c: '-', d: 'Sem atendimentos recebidos no mês', r: '-', p: null, ds: null });
-    var totP = 0, totD = 0, nr = rows.length, rh = Math.max(56, Math.min(80, Math.floor(430 / nr)));
+    var tight, totP = 0, totD = 0, nr = rows.length, tight = bh > 316 || nr > 6, RH = Math.max(tight ? 42 : 56, Math.min(80, Math.floor((tight ? 400 - Math.max(0, bh - 316) : 430) / nr)));
     rows.forEach(function (r, i) {
+      x.font = '400 25px ' + SANS; var rh = Math.max(quebra(x, r.d, CW[1] - 30).length, quebra(x, r.r, CW[2] - 30).length) > 1 ? Math.max(RH, tight ? 60 : 64) : RH;
       if (i % 2) { x.fillStyle = '#FBF7EE'; x.fillRect(ML, y, LW, rh); }
       x.strokeStyle = LINE; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ML, y + rh); x.lineTo(ML + LW, y + rh); x.stroke();
       if (r.p) totP += r.p; if (r.ds) totD += r.ds;
@@ -3685,7 +3686,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     x.fillStyle = INK; x.font = '700 26px ' + SANS; x.textAlign = 'left'; x.fillText('Totais', CX[1] + 20, y + 50);
     x.textAlign = 'right'; x.fillText(rdMoney(totP), CX[3] + CW[3] - 20, y + 50); x.fillText(rdMoney(totD), CX[4] + CW[4] - 20, y + 50);
     x.strokeStyle = WINE; x.lineWidth = 3; x.beginPath(); x.moveTo(ML, y + 2); x.lineTo(ML + LW, y + 2); x.stroke();
-    y += 84;
+    y += tight ? 74 : 84;
     // líquido
     var bw = 560, bx = ML + LW - bw;
     x.fillStyle = WINE; rr(x, bx, y, bw, 96, 20); x.fill();
@@ -3693,12 +3694,12 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     x.fillStyle = '#fff'; x.font = '700 40px ' + SANS; x.textAlign = 'left'; x.fillText(rdMoney(totP - totD), bx + 32, y + 78);
     y += 96;
     // declaração
-    y += 56; x.fillStyle = INK; x.font = '400 26px ' + SANS; x.textAlign = 'left';
+    y += tight ? 42 : 56; x.fillStyle = INK; x.font = '400 26px ' + SANS; x.textAlign = 'left';
     quebra(x, 'Declaro, para os devidos fins, que o presente demonstrativo representa os rendimentos mensais provenientes do exercício regular de atividade profissional autônoma e que recebi a importância líquida nele discriminada.', LW).forEach(function (l) { x.fillText(l, ML, y); y += 38; });
     // assinatura
     var aw = 0, ah = 0;
     if (rdAss && rdAss.naturalWidth) { aw = Math.round(440 * (+$('rd-asstam').value || 100) / 100); ah = Math.round(aw * rdAss.naturalHeight / rdAss.naturalWidth); if (ah > 200) { aw = Math.round(aw * 200 / ah); ah = 200; } }
-    var ym = y + 8; y = ym + Math.max(120, ah + 44);
+    var ym = y + 8; y = ym + Math.max(tight ? 100 : 120, ah + 44);
     x.textAlign = 'center'; x.fillStyle = INK; x.font = '400 28px ' + SANS; x.fillText('Manaus, ' + dDataExt(pag || ymd(new Date())) + '.', DOC_W / 2, ym);
     if (aw) { x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(rdAss, DOC_W / 2 - aw / 2, y - ah - 6, aw, ah); x.restore(); }
     x.strokeStyle = WINE; x.lineWidth = 2; x.beginPath(); x.moveTo(DOC_W / 2 - 250, y); x.lineTo(DOC_W / 2 + 250, y); x.stroke();
