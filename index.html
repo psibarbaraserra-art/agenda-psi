@@ -1192,6 +1192,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <label for="lv-sem">Próximas semanas<select id="lv-sem"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
       <label for="lv-local">Local (opcional)<input id="lv-local" type="text" maxlength="40" placeholder="Ex.: Clínica"></label>
     </div>
+    <label for="lv-fuso">Mostrar os horários no fuso de<select id="lv-fuso"><option value="manaus">Manaus (o meu horário)</option><option value="brasilia">Brasília (+1h)</option><option value="acre">Acre (−1h)</option><option value="noronha">Fernando de Noronha (+2h)</option></select></label>
+    <div class="hint" id="lv-fhint"></div>
     <div id="lv-res"></div>
     <img id="lv-img" alt="Imagem dos horários livres" hidden>
     <div class="actions">
@@ -2792,7 +2794,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
 
   /* ---------- Horários livres (para enviar à clínica) ---------- */
   var LSLV = 'agenda-psi-livres-v1', WDL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], WDI = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-  var lv = { dias: [1], ini: '09:00', fim: '21:00', dur: 50, gap: 5, sem: 2, local: '' }, lvOff = {}, lvBlob = null;
+  var lv = { dias: [1], ini: '09:00', fim: '21:00', dur: 50, gap: 5, sem: 2, local: '', fuso: 'manaus' }, lvOff = {}, lvBlob = null;
   try { var _l = JSON.parse(localStorage.getItem(LSLV) || 'null'); if (_l) lv = Object.assign(lv, _l); } catch (e) {}
   function tmin(h) { var q = String(h || '0:0').split(':'); return (+q[0] || 0) * 60 + (+q[1] || 0); }
   function mhm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
@@ -2821,6 +2823,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function lvAtivos() {
     return lvSlots().map(function (g) { return { dia: g.dia, w: g.w, slots: g.slots.filter(function (h) { return !lvOff[g.dia + ' ' + h]; }) }; });
   }
+  function lvD() { return (FUSOS[lv.fuso] || FUSOS.manaus).d; }
+  function lvCv(h) { var m = tmin(h) + 60 * lvD(); return mhm(((m % 1440) + 1440) % 1440); }
+  function lvFNome() { return lv.fuso === 'brasilia' ? 'horário de Brasília' : lv.fuso === 'acre' ? 'horário do Acre' : lv.fuso === 'noronha' ? 'horário de Fernando de Noronha' : 'horário de Manaus'; }
   function lvDiaTxt(g) { var d = parse(g.dia); return WDL[g.w].charAt(0).toUpperCase() + WDL[g.w].slice(1) + ', ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1); }
   function lvPaint() {
     $('lv-dias').innerHTML = WDI.map(function (l, i) { return '<button type="button" data-w="' + i + '" aria-pressed="' + (lv.dias.indexOf(i) > -1) + '" title="' + WDL[i] + '">' + l + '</button>'; }).join('');
@@ -2828,8 +2833,9 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     if (!lv.dias.length) h = '<div class="note">Escolha ao menos um dia da semana.</div>';
     else gs.forEach(function (g) {
       h += '<div class="lvdia">' + esc(lvDiaTxt(g)) + '</div>' + (g.slots.length ? '<div class="lvchips">' + g.slots.map(function (x) {
-        return '<button type="button" data-k="' + g.dia + ' ' + x + '"' + (lvOff[g.dia + ' ' + x] ? ' class="off"' : '') + '>' + x + '</button>'; }).join('') + '</div>' : '<div class="hint">Sem horários livres neste dia.</div>');
+        return '<button type="button" data-k="' + g.dia + ' ' + x + '"' + (lvOff[g.dia + ' ' + x] ? ' class="off"' : '') + '>' + lvCv(x) + '</button>'; }).join('') + '</div>' : '<div class="hint">Sem horários livres neste dia.</div>');
     });
+    $('lv-fhint').textContent = lv.fuso === 'manaus' ? 'Os horários estão no seu fuso (Manaus). Para enviar a quem mora em outro estado, escolha o fuso dele aqui.' : 'Os horários abaixo já estão convertidos para o ' + lvFNome() + '. O app confere a sua agenda no horário de Manaus e só mostra o que está livre para você.';
     $('lv-res').innerHTML = h;
     $('lv-img').hidden = true; $('lv-act2').hidden = true; lvBlob = null;
   }
@@ -2837,10 +2843,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function lvRead() {
     lv.ini = $('lv-ini').value || '09:00'; lv.fim = $('lv-fim').value || '21:00';
     lv.dur = +$('lv-dur').value || 50; lv.gap = Math.max(0, +$('lv-gap').value || 0);
-    lv.sem = +$('lv-sem').value || 2; lv.local = $('lv-local').value.trim(); lvSave();
+    lv.sem = +$('lv-sem').value || 2; lv.local = $('lv-local').value.trim(); lv.fuso = $('lv-fuso').value || 'manaus'; lvSave();
   }
   function lvOpen() {
-    $('lv-ini').value = lv.ini; $('lv-fim').value = lv.fim; $('lv-dur').value = lv.dur; $('lv-gap').value = lv.gap; $('lv-sem').value = String(lv.sem); $('lv-local').value = lv.local || '';
+    $('lv-ini').value = lv.ini; $('lv-fim').value = lv.fim; $('lv-dur').value = lv.dur; $('lv-gap').value = lv.gap; $('lv-sem').value = String(lv.sem); $('lv-local').value = lv.local || ''; $('lv-fuso').value = lv.fuso || 'manaus';
     lvOff = {}; lvPaint(); $('lvov').hidden = false;
   }
   $('newlivres').addEventListener('click', lvOpen);
@@ -2849,7 +2855,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var b = e.target.closest('button'); if (!b) return; var w = +b.getAttribute('data-w'), i = lv.dias.indexOf(w);
     if (i > -1) lv.dias.splice(i, 1); else lv.dias.push(w); lv.dias.sort(); lvSave(); lvPaint();
   });
-  ['lv-ini', 'lv-fim', 'lv-dur', 'lv-gap', 'lv-sem', 'lv-local'].forEach(function (id) { $(id).addEventListener('change', function () { lvRead(); lvPaint(); }); });
+  ['lv-ini', 'lv-fim', 'lv-dur', 'lv-gap', 'lv-sem', 'lv-local', 'lv-fuso'].forEach(function (id) { $(id).addEventListener('change', function () { lvRead(); lvPaint(); }); });
   $('lv-res').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.getAttribute('data-k');
     if (lvOff[k]) delete lvOff[k]; else lvOff[k] = 1; lvPaint();
@@ -2857,8 +2863,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function lvTexto() {
     var gs = lvAtivos().filter(function (g) { return g.slots.length; });
     if (!gs.length) return '';
-    var t = 'Olá! Segue minha disponibilidade' + (lv.local ? ' (' + lv.local + ')' : '') + ':\n\n';
-    gs.forEach(function (g) { t += '*' + lvDiaTxt(g) + '*\n' + g.slots.join(' · ') + '\n\n'; });
+    var t = 'Olá! Segue minha disponibilidade' + (lv.local ? ' (' + lv.local + ')' : '') + ' — *' + lvFNome() + '*:\n\n';
+    gs.forEach(function (g) { t += '*' + lvDiaTxt(g) + '*\n' + g.slots.map(lvCv).join(' · ') + '\n\n'; });
     t += 'Atendimentos de ' + (+lv.dur || 50) + ' min. Qual horário fica melhor?\nPsi Bárbara Serra Oliveira';
     return t;
   }
@@ -2885,7 +2891,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var lg = document.querySelector('.head img'), tx = PADX;
     if (lg && lg.naturalWidth) { var lh = 190, lw = lh * lg.naturalWidth / lg.naturalHeight; c.drawImage(lg, PADX - 10, 40, lw, lh); tx = PADX + lw + 34; }
     c.textAlign = 'left'; c.fillStyle = '#4F5B36'; c.font = '700 56px ' + F; c.fillText('Horários disponíveis', tx, 142);
-    c.font = '400 30px ' + S; c.fillStyle = '#7A7358'; c.fillText(lv.local ? lv.local : 'Atendimentos de ' + (+lv.dur || 50) + ' minutos', tx, 194);
+    c.font = '400 30px ' + S; c.fillStyle = '#7A7358'; c.fillText((lv.local ? lv.local + ' · ' : '') + lvFNome().charAt(0).toUpperCase() + lvFNome().slice(1), tx, 194);
     c.fillStyle = '#B08D4F'; c.fillRect(PADX, 268, W - PADX * 2, 4);
     y = y0; c.textAlign = 'left';
     gs.forEach(function (g) {
@@ -2895,7 +2901,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       g.slots.forEach(function (h, k) {
         var col = k % cols, row = Math.floor(k / cols), x = PADX + col * (cw + gapx), yy = y + row * (ch + gapy);
         c.fillStyle = '#FFFFFF'; rr(c, x, yy, cw, ch, 20); c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#B08D4F'; c.stroke();
-        c.fillStyle = '#3F4A2B'; c.font = '600 38px ' + S; c.textAlign = 'center'; c.fillText(h, x + cw / 2, yy + 51); c.textAlign = 'left';
+        c.fillStyle = '#3F4A2B'; c.font = '600 38px ' + S; c.textAlign = 'center'; c.fillText(lvCv(h), x + cw / 2, yy + 51); c.textAlign = 'left';
       });
       y += Math.ceil(g.slots.length / cols) * (ch + gapy) + 18;
     });
