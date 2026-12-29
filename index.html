@@ -1189,7 +1189,8 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <label for="lv-gap">Intervalo (min)<input id="lv-gap" type="number" min="0" max="60" step="5" inputmode="numeric" value="5"></label>
     </div>
     <div class="two">
-      <label for="lv-sem">Próximas semanas<select id="lv-sem"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+      <label for="lv-ini0">Começar em<select id="lv-ini0"></select></label>
+      <label for="lv-sem">Mostrar quantas semanas<select id="lv-sem"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
       <label for="lv-local">Local (opcional)<input id="lv-local" type="text" maxlength="40" placeholder="Ex.: Clínica"></label>
     </div>
     <label for="lv-fuso">Mostrar os horários no fuso de<select id="lv-fuso"><option value="manaus">Manaus (o meu horário)</option><option value="brasilia">Brasília (+1h)</option><option value="acre">Acre (−1h)</option><option value="noronha">Fernando de Noronha (+2h)</option></select></label>
@@ -2794,14 +2795,26 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
 
   /* ---------- Horários livres (para enviar à clínica) ---------- */
   var LSLV = 'agenda-psi-livres-v1', WDL = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], WDI = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-  var lv = { dias: [1], ini: '09:00', fim: '21:00', dur: 50, gap: 5, sem: 2, local: '', fuso: 'manaus' }, lvOff = {}, lvBlob = null;
+  var lv = { dias: [1], ini: '09:00', fim: '21:00', dur: 50, gap: 5, sem: 2, local: '', fuso: 'manaus', ini0: 0 }, lvOff = {}, lvBlob = null;
   try { var _l = JSON.parse(localStorage.getItem(LSLV) || 'null'); if (_l) lv = Object.assign(lv, _l); } catch (e) {}
   function tmin(h) { var q = String(h || '0:0').split(':'); return (+q[0] || 0) * 60 + (+q[1] || 0); }
   function mhm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function lvStart() {
+    var k = +lv.ini0 || 0, t = ymd(new Date());
+    if (!k) return t;
+    var w = parse(t).getDay(), toMon = (8 - w) % 7 || 7;
+    return addDays(t, toMon + 7 * (k - 1));
+  }
+  function lvIni0Fill() {
+    var t = ymd(new Date()), sel = $('lv-ini0'), h = '<option value="0">Hoje (esta semana)</option>', k, a, b;
+    for (k = 1; k <= 6; k++) { var save = lv.ini0; lv.ini0 = k; a = lvStart(); lv.ini0 = save;
+      b = addDays(a, 6); h += '<option value="' + k + '">' + (k === 1 ? 'Semana que vem' : 'Daqui a ' + k + ' semanas') + ' (' + a.slice(8) + '/' + a.slice(5, 7) + ' a ' + b.slice(8) + '/' + b.slice(5, 7) + ')</option>'; }
+    sel.innerHTML = h; sel.value = String(lv.ini0 || 0);
+  }
   function lvSlots() {
     var out = [], today = ymd(new Date()), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
     var dur = Math.max(10, +lv.dur || 50), gap = Math.max(0, +lv.gap || 0), ini = tmin(lv.ini), fim = tmin(lv.fim);
-    var d0 = today, i, n = (+lv.sem || 1) * 7;
+    var d0 = lvStart(), i, n = (+lv.sem || 1) * 7;
     for (i = 0; i < n; i++) {
       var d = addDays(d0, i), w = parse(d).getDay();
       if (lv.dias.indexOf(w) < 0) continue;
@@ -2843,10 +2856,10 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function lvRead() {
     lv.ini = $('lv-ini').value || '09:00'; lv.fim = $('lv-fim').value || '21:00';
     lv.dur = +$('lv-dur').value || 50; lv.gap = Math.max(0, +$('lv-gap').value || 0);
-    lv.sem = +$('lv-sem').value || 2; lv.local = $('lv-local').value.trim(); lv.fuso = $('lv-fuso').value || 'manaus'; lvSave();
+    lv.ini0 = +$('lv-ini0').value || 0; lv.sem = +$('lv-sem').value || 2; lv.local = $('lv-local').value.trim(); lv.fuso = $('lv-fuso').value || 'manaus'; lvSave();
   }
   function lvOpen() {
-    $('lv-ini').value = lv.ini; $('lv-fim').value = lv.fim; $('lv-dur').value = lv.dur; $('lv-gap').value = lv.gap; $('lv-sem').value = String(lv.sem); $('lv-local').value = lv.local || ''; $('lv-fuso').value = lv.fuso || 'manaus';
+    lvIni0Fill(); $('lv-ini').value = lv.ini; $('lv-fim').value = lv.fim; $('lv-dur').value = lv.dur; $('lv-gap').value = lv.gap; $('lv-sem').value = String(lv.sem); $('lv-local').value = lv.local || ''; $('lv-fuso').value = lv.fuso || 'manaus';
     lvOff = {}; lvPaint(); $('lvov').hidden = false;
   }
   $('newlivres').addEventListener('click', lvOpen);
@@ -2855,7 +2868,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var b = e.target.closest('button'); if (!b) return; var w = +b.getAttribute('data-w'), i = lv.dias.indexOf(w);
     if (i > -1) lv.dias.splice(i, 1); else lv.dias.push(w); lv.dias.sort(); lvSave(); lvPaint();
   });
-  ['lv-ini', 'lv-fim', 'lv-dur', 'lv-gap', 'lv-sem', 'lv-local', 'lv-fuso'].forEach(function (id) { $(id).addEventListener('change', function () { lvRead(); lvPaint(); }); });
+  ['lv-ini', 'lv-fim', 'lv-dur', 'lv-gap', 'lv-sem', 'lv-ini0', 'lv-local', 'lv-fuso'].forEach(function (id) { $(id).addEventListener('change', function () { lvRead(); lvPaint(); }); });
   $('lv-res').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-k]'); if (!b) return; var k = b.getAttribute('data-k');
     if (lvOff[k]) delete lvOff[k]; else lvOff[k] = 1; lvPaint();
