@@ -977,7 +977,13 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       <summary class="lbl" style="cursor:pointer">Meus dados no cabeçalho</summary>
       <label for="rd-nome">Nome da profissional<input id="rd-nome" type="text" maxlength="80"></label>
       <label for="rd-cpf">CPF<input id="rd-cpf" type="text" maxlength="20" inputmode="numeric"></label>
+      <label for="rd-cnpj">CNPJ (opcional)<input id="rd-cnpj" type="text" maxlength="18" inputmode="numeric" placeholder="00.000.000/0000-00"></label>
+      <label for="rd-nit">NIT (número do recolhimento do INSS)<input id="rd-nit" type="text" maxlength="14" inputmode="numeric" placeholder="000.00000.00-0"></label>
       <label for="rd-end">Endereço<input id="rd-end" type="text" maxlength="120"></label>
+      <div class="two">
+        <label for="rd-xl">Outro dado: título (opcional)<input id="rd-xl" type="text" maxlength="24" placeholder="Ex.: Inscrição municipal"></label>
+        <label for="rd-xv">Outro dado: valor<input id="rd-xv" type="text" maxlength="40"></label>
+      </div>
       <div class="hint">Ficam salvos só no seu aparelho e na sua sincronização. Nunca vão para o código público do site.</div>
     </details>
     <div class="assbox">
@@ -3647,6 +3653,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     var ml = monthLabel(mes); ml = ml.charAt(0).toUpperCase() + ml.slice(1);
     var L = [['Profissional', DEMO.nome || '-'], ['Registro', 'CRP 20/13.134']]; if (DEMO.cpf) L.push(['CPF', DEMO.cpf]);
     var R = [['Regime', 'Profissional autônoma'], ['Período de referência', ml], ['Data do pagamento', pag ? rdDia(pag) : '-']];
+    [['CNPJ', DEMO.cnpj], ['NIT', DEMO.nit], [DEMO.xl || 'Outro', DEMO.xv]].forEach(function (e) { if (e[1]) (L.length <= R.length ? L : R).push(e); });
     var n0 = Math.max(L.length, R.length), by = y + 44, bh = 36 + n0 * 70 + (DEMO.end ? 70 : 0);
     x.fillStyle = SOFT; x.strokeStyle = LINE; x.lineWidth = 2; rr(x, ML, by, LW, bh, 22); x.fill(); x.stroke();
     function par(arr, cx, w, off) { arr.forEach(function (a, i) { var yy = by + 56 + ((off || 0) + i) * 70; x.textAlign = 'left'; x.fillStyle = MUT; x.font = '600 20px ' + SANS; x.fillText(a[0].toUpperCase(), cx, yy - 8 - 14 + 14); x.fillStyle = INK; x.font = '400 28px ' + SANS; var t = quebra(x, a[1], w)[0] || ''; x.fillText(t, cx, yy + 24); }); }
@@ -3718,7 +3725,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     $('rd-mes').value = finMonth;
     var p = finMonth.split('-'); var ult = new Date(+p[0], +p[1], 0).getDate(); $('rd-pag').value = finMonth + '-' + String(ult).padStart(2, '0');
     $('rd-sm').value = DEMO.sm; $('rd-inss').value = DEMO.inss;
-    $('rd-nome').value = DEMO.nome || ''; $('rd-cpf').value = DEMO.cpf || ''; $('rd-end').value = DEMO.end || '';
+    $('rd-nome').value = DEMO.nome || ''; $('rd-cpf').value = DEMO.cpf || ''; $('rd-cnpj').value = DEMO.cnpj || ''; $('rd-nit').value = DEMO.nit || ''; $('rd-xl').value = DEMO.xl || ''; $('rd-xv').value = DEMO.xv || ''; $('rd-end').value = DEMO.end || '';
     $('rd-dados').open = !(DEMO.cpf && DEMO.end);
     rdOut = []; rdPintaOutros(); rdLimpaAss(); $('rdov').hidden = false; rdDesenha();
   }
@@ -3727,7 +3734,22 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   $('rd-pag').addEventListener('input', rdAgenda);
   $('rd-sm').addEventListener('input', function () { DEMO.sm = parseFloat($('rd-sm').value) || 0; DEMO.inss = Math.round(DEMO.sm * 11) / 100; $('rd-inss').value = DEMO.inss; demoSave(); rdAgenda(); });
   $('rd-inss').addEventListener('input', function () { DEMO.inss = parseFloat($('rd-inss').value) || 0; demoSave(); rdAgenda(); });
-  [['rd-nome', 'nome'], ['rd-cpf', 'cpf'], ['rd-end', 'end']].forEach(function (m) { $(m[0]).addEventListener('input', function () { DEMO[m[1]] = $(m[0]).value.trim(); demoSave(); rdAgenda(); }); });
+  [['rd-nome', 'nome'], ['rd-cpf', 'cpf'], ['rd-cnpj', 'cnpj'], ['rd-nit', 'nit'], ['rd-xl', 'xl'], ['rd-xv', 'xv'], ['rd-end', 'end']].forEach(function (m) { $(m[0]).addEventListener('input', function () { DEMO[m[1]] = $(m[0]).value.trim(); demoSave(); rdAgenda(); }); });
+  $('rd-cnpj').addEventListener('input', function () {
+    var d = this.value.replace(/\D/g, '').slice(0, 14), o = d;
+    if (d.length > 12) o = d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8, 12) + '-' + d.slice(12);
+    else if (d.length > 8) o = d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5, 8) + '/' + d.slice(8);
+    else if (d.length > 5) o = d.slice(0, 2) + '.' + d.slice(2, 5) + '.' + d.slice(5);
+    else if (d.length > 2) o = d.slice(0, 2) + '.' + d.slice(2);
+    this.value = o; DEMO.cnpj = o; demoSave(); rdAgenda();
+  });
+  $('rd-nit').addEventListener('input', function () {
+    var d = this.value.replace(/\D/g, '').slice(0, 11), o = d;
+    if (d.length > 10) o = d.slice(0, 3) + '.' + d.slice(3, 8) + '.' + d.slice(8, 10) + '-' + d.slice(10);
+    else if (d.length > 8) o = d.slice(0, 3) + '.' + d.slice(3, 8) + '.' + d.slice(8);
+    else if (d.length > 3) o = d.slice(0, 3) + '.' + d.slice(3);
+    this.value = o; DEMO.nit = o; demoSave(); rdAgenda();
+  });
   $('rd-addo').addEventListener('click', function () { rdOut.push({ d: '', v: '' }); rdPintaOutros(); });
   $('rd-outros').addEventListener('input', function (e) { var a = e.target.getAttribute('data-od'), b = e.target.getAttribute('data-ov'); if (a !== null) rdOut[+a].d = e.target.value; if (b !== null) rdOut[+b].v = e.target.value; rdAgenda(); });
   $('rd-outros').addEventListener('click', function (e) { var b = e.target.closest('[data-or]'); if (b) { rdOut.splice(+b.getAttribute('data-or'), 1); rdPintaOutros(); rdAgenda(); } });
