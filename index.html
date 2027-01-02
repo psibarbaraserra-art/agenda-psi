@@ -49,7 +49,7 @@ body::after{display:none!important}
 .planobar>span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .planobar .seg{flex:1;min-width:190px}
 .plchip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;background:#EFE7D3;color:#4F5B36;cursor:pointer}
-.rsr{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.rsr .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rsr .t b{font-size:16px}.rsr small{display:block;color:var(--muted);margin-top:2px}.rsr .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rsb{border:1.5px solid #B08D4F;background:#FBF3DF;color:#7A5A1E;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}.rsb.ok{background:#4F5B36;border-color:#4F5B36;color:#fff}.rsq{border:1px dashed #B08D4F;background:transparent;color:#7A5A1E;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}.rsq.set{border-style:solid;background:#EFE7D3;color:#4F5B36}.rswarn{color:#A5663F;font-size:12.5px;font-weight:600}.rssum{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 2px}.rssum span{background:#EFE7D3;border-radius:10px;padding:6px 10px;font-size:13px;color:#4F5B36}.rssum span b{font-size:15px}.plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
+.rsbd{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-top:4px;white-space:nowrap}.rsbd.ok{background:#e4ebd2;color:#4F5B36}.rsbd.pd{background:#f7e6c4;color:#8a5a12}.trl{display:block;font-size:12px;color:var(--muted);margin-top:2px}.rsr{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.rsr .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.rsr .t b{font-size:16px}.rsr small{display:block;color:var(--muted);margin-top:2px}.rsr .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rsb{border:1.5px solid #B08D4F;background:#FBF3DF;color:#7A5A1E;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}.rsb.ok{background:#4F5B36;border-color:#4F5B36;color:#fff}.rsq{border:1px dashed #B08D4F;background:transparent;color:#7A5A1E;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}.rsq.set{border-style:solid;background:#EFE7D3;color:#4F5B36}.rswarn{color:#A5663F;font-size:12.5px;font-weight:600}.rssum{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 2px}.rssum span{background:#EFE7D3;border-radius:10px;padding:6px 10px;font-size:13px;color:#4F5B36}.rssum span b{font-size:15px}.plchip.pacote{background:#4F5B36;color:#fff}.plchip.nd{background:transparent;border-style:dashed;color:#A5663F}
 button.pill.paidp{border:0;font:inherit;font-size:12px;cursor:pointer}
 .grhead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 2px;padding:6px 10px;border-radius:10px;background:#EFE7D3;color:#4F5B36;font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase}.grhead b{background:#4F5B36;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px}
 .frow{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:14px 0 8px}
@@ -698,13 +698,14 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
           <div class="btnrow">
             <button class="ghost" id="fprev" aria-label="Mês anterior">&lsaquo;</button>
             <button class="ghost" id="fnow">Este mês</button>
-            <button class="ghost" id="fdemo">Demonstrativo</button>
+            <button class="ghost" id="fdocs">Documentos do mês</button>
+            <button id="fdemo" hidden></button><button id="fresumo" hidden></button>
             <button class="ghost" id="fnext" aria-label="Próximo mês">&rsaquo;</button>
           </div>
         </div>
         <div class="tabs" id="fview" style="margin:0 0 10px"><button class="tab" data-fv="rec" aria-selected="true">Recebimentos</button><button class="tab" data-fv="rs" aria-selected="false">Receita Saúde <b id="rsbadge"></b></button></div>
         <div id="rspane" hidden>
-          <div class="tabs" id="rsfilters" style="margin:0 0 6px"><button class="tab" data-r="falta" aria-selected="true">Faltam lançar</button><button class="tab" data-r="lancadas" aria-selected="false">Lançados</button><button class="tab" data-r="todas" aria-selected="false">Todos</button></div>
+          <div class="tabs" id="rsfilters" style="margin:0 0 6px"><button class="tab" data-r="falta" aria-selected="true">Pendentes</button><button class="tab" data-r="lancadas" aria-selected="false">Emitidos</button><button class="tab" data-r="todas" aria-selected="false">Todos</button></div>
           <div class="rssum" id="rssum"></div>
           <div id="rslist"></div>
         </div>
@@ -1003,6 +1004,37 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
         <button type="button" class="ghost" id="rd-png">Baixar imagem</button>
         <button type="button" class="ghost" id="rd-pdf">Baixar PDF</button>
         <button type="button" class="cta" id="rd-share">Enviar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="dmov" hidden>
+  <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="dmttl">
+    <h2 id="dmttl">Documentos do mês</h2>
+    <div class="hint">Escolha o documento. Ele usa o mês que está aberto no Financeiro.</div>
+    <button type="button" class="ghost" id="dm-demo" style="width:100%;text-align:left;padding:14px 16px;margin-bottom:10px"><b>Demonstrativo de rendimentos</b><br><small>Comprovante do que foi recebido no mês, por tipo de atendimento.</small></button>
+    <button type="button" class="ghost" id="dm-res" style="width:100%;text-align:left;padding:14px 16px"><b>Resumo para o contador</b><br><small>Pagamentos do mês com tributo, líquido e situação da Receita Saúde.</small></button>
+    <div class="actions"><div class="r"><button type="button" class="ghost" id="dm-close">Fechar</button></div></div>
+  </div>
+</div>
+<div class="overlay" id="ctov" hidden>
+  <div class="sheet f" role="dialog" aria-modal="true" aria-labelledby="ctttl">
+    <h2 id="ctttl">Resumo do mês para o contador</h2>
+    <div class="hint">Lista o que <b>entrou</b> no mês (pelo dia do pagamento), o tributo, o líquido e a situação da Receita Saúde.</div>
+    <div class="two">
+      <label for="ct-mes">Mês<input id="ct-mes" type="month"></label>
+      <label for="ct-pct">Tributo sobre cada pagamento (%)<input id="ct-pct" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="Ex.: 6"></label>
+    </div>
+    <label for="ct-desde">Tributo e Receita Saúde valem para pagamentos a partir de<input id="ct-desde" type="date"></label>
+    <div class="hint">Use o percentual que o seu contador indicar. Com 0, o tributo não aparece no app.</div>
+    <div class="warn" id="ct-err" hidden></div>
+    <img class="gprev" id="ct-prev" alt="Prévia do resumo do mês">
+    <div id="ct-npg" class="hint"></div>
+    <div class="actions">
+      <div class="r">
+        <button type="button" class="ghost" id="ct-close">Fechar</button>
+        <button type="button" class="ghost" id="ct-pdf">Baixar PDF</button>
+        <button type="button" class="cta" id="ct-share">Enviar</button>
       </div>
     </div>
   </div>
@@ -1402,6 +1434,13 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
   function weekStart(s) { var d = parse(s); var k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return ymd(d); }
+  var LSTR = 'agenda-psi-trib-v1', TRIB = { pct: 0, desde: '2027-01-01' };
+  try { var _tr = JSON.parse(localStorage.getItem(LSTR) || 'null'); if (_tr) TRIB = Object.assign(TRIB, _tr); } catch (e) {}
+  function tribSave() { try { localStorage.setItem(LSTR, JSON.stringify(TRIB)); } catch (e) {} }
+  function r2(v) { return Math.round((+v || 0) * 100) / 100; }
+  function noPeriodo(a) { return !!a && a.pago && (+a.valor || 0) > 0 && String(a.pagoEm || a.dia) >= (TRIB.desde || '0000-00-00'); }
+  function tribDe(a) { if (!(+TRIB.pct > 0) || !noPeriodo(a)) return null; var t = r2((+a.valor || 0) * TRIB.pct / 100); return { t: t, liq: r2((+a.valor || 0) - t) }; }
+  function rsBadge(a) { if (!ehS(a) || !noPeriodo(a)) return ''; return '<span class="rsbd ' + (a.rs ? 'ok' : 'pd') + '">Receita Saúde: ' + (a.rs ? 'emitido ✓' : 'pendente') + '</span>'; }
   function money(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ehPacote(a) { for (var i = 0; i < SERVICES.length; i++) if (SERVICES[i].id === a.servico) return !!SERVICES[i].pacote; return false; }
@@ -1816,7 +1855,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       '<span class="who"><b class="pn" data-pn="' + esc(a.paciente) + '" title="Abrir ficha do paciente">' + esc(a.paciente) + '</b><small class="num">' + (function () { var q = a.tipo === 'pessoal' ? null : (findPat(a.paciente) || {}), l = q && aoPaciente(a.dia, a.hora, fz(a, q)); return l && l.nota ? 'paciente ' + esc(l.hora) + (l.dia !== a.dia ? ' (' + esc(fmtBr(l.dia).slice(0, 5)) + ')' : '') : esc(a.hora); })() + ' · ' + esc(a.snome || svcName(a.servico)) + ' · ' + esc(a.modalidade) + (!inat(a) && serieDe(a).n > 1 ? ' · Sessão ' + serieDe(a).i + ' de ' + serieDe(a).n : '') + (a.remarcadoDe ? ' · <b class="remk">↻ Sessão remarcada (era ' + esc(dCurta(a.remarcadoDe)) + (a.remarcadoHora ? ' às ' + esc(a.remarcadoHora) : '') + ')</b>' : '') + (a.status === 'remarcado' ? ' · <b class="remk">↻ Remarcada para ' + esc(fmtBr(a.remarcadoPara || a.dia).slice(0, 5)) + ' às ' + esc(a.remarcadoParaHora || a.hora) + '</b>' : '') + '</small></span>' +
       '<span class="side"><span class="pill">' + esc(STATUS[a.status] || a.status) + '</span>' +
       ((a.status === 'agendado' || a.status === 'confirmado') && waSessao(a) ? '<b class="wa" data-wa="' + esc(a.id) + '">' + (serieDe(a).ultima ? 'Confirmar + novo ciclo' : 'Pedir confirmação') + '</b>' : '') +
-      '<span class="val num">' + (a.status === 'remarcado' ? '' : money(a.valor)) + (a.pago ? ' · <span class="paid">pago</span>' : ((+a.valor > 0 && (a.status === 'agendado' || a.status === 'confirmado' || a.status === 'realizado')) ? ' · <span class="pend">pendente</span>' : '')) + '</span></span></button>';
+      '<span class="val num">' + (a.status === 'remarcado' ? '' : money(a.valor)) + (a.pago ? ' · <span class="paid">pago</span>' : ((+a.valor > 0 && (a.status === 'agendado' || a.status === 'confirmado' || a.status === 'realizado')) ? ' · <span class="pend">pendente</span>' : '')) + '</span>' + rsBadge(a) + '</span></button>';
   }
 
   function renderDay() {
@@ -3795,6 +3834,114 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     baixaBlob(blob, rdNomeArq('pdf')); toast('PDF salvo.');
   });
 
+  /* ---------- Resumo do mês para o contador ---------- */
+  var ctPages = [], ctBusy = 0, ctT = 0;
+  function ctNomeArq() { return 'resumo-contador-' + ($('ct-mes').value || finMonth) + '.pdf'; }
+  function ctClinicas(mes) {
+    var cob = {}, tot = 0, n = 0;
+    CLIN.forEach(function (c) { (c.repasses || []).forEach(function (r) { (r.ids || []).forEach(function (i) { cob[i] = true; }); if (String(r.em || '').slice(0, 7) === mes) { tot += +r.recebido || 0; n += +r.n || 0; } }); });
+    appts.filter(function (a) { return a.tipo === 'clinica' && !inat(a) && a.pago && !cob[a.id] && (+a.parte || 0) > 0 && String(a.pagoEm || a.dia).slice(0, 7) === mes; }).forEach(function (a) { tot += +a.parte || 0; n++; });
+    return { v: tot, n: n };
+  }
+  async function ctRender() {
+    var im = await dCarregaTimbrado();
+    try { await document.fonts.load('700 30px "Manrope"'); await document.fonts.load('400 28px "Manrope"'); await document.fonts.load('700 58px "Cormorant Garamond"'); } catch (e) {}
+    var SANS = '"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif', DISP = '"Cormorant Garamond", "Iowan Old Style", Georgia, serif';
+    var mes = $('ct-mes').value || finMonth, ML = 170, LW = DOC_W - ML * 2, INK = '#2F3326', OLV = '#4F5B36', LINE = '#E4DCCB', SOFT = '#F6F2E9', MUT = '#73766A', GOLD = '#B08D4F';
+    var rows = appts.filter(function (a) { return ehS(a) && !inat(a) && a.pago && (+a.valor || 0) > 0 && String(a.pagoEm || a.dia).slice(0, 7) === mes; })
+      .sort(function (x, y) { return String(x.pagoEm || x.dia).localeCompare(String(y.pagoEm || y.dia)) || String(x.paciente).localeCompare(String(y.paciente), 'pt-BR'); });
+    var bruto = 0, trib = 0, em = 0, pd = 0, pdv = 0, ativo = +TRIB.pct > 0;
+    rows.forEach(function (a) { bruto += +a.valor || 0; var q = tribDe(a); if (q) trib += q.t; if (noPeriodo(a)) { if (a.rs) em++; else { pd++; pdv += +a.valor || 0; } } });
+    var cl = ctClinicas(mes), ml = monthLabel(mes); ml = ml.charAt(0).toUpperCase() + ml.slice(1);
+    var pages = [], cv, x, y, BASE = 1720, RH = 54;
+    function nova(primeira) {
+      cv = document.createElement('canvas'); cv.width = DOC_W; cv.height = DOC_H; x = cv.getContext('2d');
+      x.drawImage(im, 0, 0, DOC_W, DOC_H); x.textBaseline = 'alphabetic'; pages.push(cv); y = 360;
+      x.textAlign = 'center'; x.fillStyle = OLV; x.font = '700 56px ' + DISP; x.fillText('RESUMO DO MÊS', DOC_W / 2, y);
+      y += 42; x.fillStyle = MUT; x.font = '400 26px ' + SANS; x.fillText((DEMO.nome || 'Psicóloga') + ' · CRP 20/13.134 · ' + ml, DOC_W / 2, y);
+      y += 40;
+    }
+    function cab() {
+      var CWs = [110, 330, 170, 160, 170, 134], xs = [ML]; for (var q = 0; q < 5; q++) xs.push(xs[q] + CWs[q]);
+      x.fillStyle = OLV; rr(x, ML, y, LW, 56, 12); x.fill();
+      var H = ['Pago em', 'Paciente', 'Valor', ativo ? 'Tributo' : '', ativo ? 'Líquido' : '', 'RS'];
+      H.forEach(function (h, i) { x.fillStyle = '#fff'; x.font = '700 21px ' + SANS; x.textAlign = (i >= 2 && i <= 4) ? 'right' : (i === 5 ? 'center' : 'left'); x.fillText(h, (i >= 2 && i <= 4) ? xs[i] + CWs[i] - 16 : (i === 5 ? xs[i] + CWs[i] / 2 : xs[i] + 16), y + 37); });
+      y += 56; return { xs: xs, CWs: CWs };
+    }
+    nova(true);
+    // cartões-resumo
+    var T = [['Entrou (pacientes)', money(bruto), rows.length + (rows.length === 1 ? ' pagamento' : ' pagamentos')],
+      [ativo ? 'Tributo (' + String(TRIB.pct).replace('.', ',') + '%)' : 'Tributo', ativo ? '− ' + money(trib) : 'Não configurado', ativo ? 'sobre os pagamentos do período' : 'informe o % na tela anterior'],
+      ['Líquido', money(bruto - trib), 'depois do tributo'],
+      ['Receita Saúde', em + ' emitidos · ' + pd + ' pendentes', pd ? 'Falta emitir ' + money(pdv) : 'Tudo emitido ✓']];
+    var tw = (LW - 24) / 2, th = 128;
+    T.forEach(function (t, i) {
+      var tx = ML + (i % 2) * (tw + 24), ty = y + Math.floor(i / 2) * (th + 20);
+      x.fillStyle = SOFT; x.strokeStyle = LINE; x.lineWidth = 2; rr(x, tx, ty, tw, th, 18); x.fill(); x.stroke();
+      x.textAlign = 'left'; x.fillStyle = GOLD; x.font = '700 19px ' + SANS; x.fillText(t[0].toUpperCase(), tx + 26, ty + 38);
+      x.fillStyle = INK; x.font = '700 ' + (i === 3 ? 30 : 38) + 'px ' + SANS; x.fillText(t[1], tx + 26, ty + 82);
+      x.fillStyle = MUT; x.font = '400 21px ' + SANS; x.fillText(t[2], tx + 26, ty + 112);
+    });
+    y += 2 * th + 20 + 54;
+    if (cl.v > 0) { x.textAlign = 'left'; x.fillStyle = MUT; x.font = '400 23px ' + SANS; x.fillText('Recebido de clínicas (sua parte): ' + money(cl.v) + ' · ' + cl.n + (cl.n === 1 ? ' atendimento' : ' atendimentos') + ' — não entra na tabela abaixo.', ML, y + 6); y += 40; }
+    x.textAlign = 'left'; x.fillStyle = OLV; x.font = '700 30px ' + DISP; x.fillText('Pagamentos de pacientes', ML, y + 6); y += 24;
+    var g = cab();
+    if (!rows.length) { x.fillStyle = MUT; x.font = '400 25px ' + SANS; x.textAlign = 'left'; x.fillText('Nenhum pagamento de paciente neste mês.', ML + 16, y + 40); y += 60; }
+    rows.forEach(function (a, i) {
+      if (y + RH > BASE) { nova(false); g = cab(); }
+      if (i % 2) { x.fillStyle = '#FBF7EE'; x.fillRect(ML, y, LW, RH); }
+      x.strokeStyle = LINE; x.lineWidth = 1.2; x.beginPath(); x.moveTo(ML, y + RH); x.lineTo(ML + LW, y + RH); x.stroke();
+      var q = tribDe(a), ty = y + 35; x.fillStyle = INK; x.font = '400 23px ' + SANS;
+      x.textAlign = 'left'; x.fillText(fmtBr(a.pagoEm || a.dia).slice(0, 5), g.xs[0] + 16, ty);
+      var nm = rsPagador(a).nome || a.paciente; while (x.measureText(nm).width > g.CWs[1] - 24 && nm.length > 4) nm = nm.slice(0, -2);
+      x.fillText(nm === (rsPagador(a).nome || a.paciente) ? nm : nm + '…', g.xs[1] + 16, ty);
+      x.textAlign = 'right'; x.fillText(money(a.valor), g.xs[2] + g.CWs[2] - 16, ty);
+      if (ativo) { x.fillText(q ? '− ' + money(q.t) : '-', g.xs[3] + g.CWs[3] - 16, ty); x.fillText(q ? money(q.liq) : '-', g.xs[4] + g.CWs[4] - 16, ty); }
+      x.textAlign = 'center'; x.font = '700 22px ' + SANS;
+      if (noPeriodo(a)) { x.fillStyle = a.rs ? OLV : '#a86a00'; x.fillText(a.rs ? '✓' : 'pend.', g.xs[5] + g.CWs[5] / 2, ty); } else { x.fillStyle = MUT; x.fillText('-', g.xs[5] + g.CWs[5] / 2, ty); }
+      y += RH;
+    });
+    if (rows.length) {
+      if (y + 70 > BASE) { nova(false); }
+      x.fillStyle = SOFT; rr(x, ML, y + 8, LW, 62, 12); x.fill();
+      x.fillStyle = INK; x.font = '700 24px ' + SANS; x.textAlign = 'left'; x.fillText('Total', ML + 16, y + 48);
+      var xs2 = g.xs, w2 = g.CWs; x.textAlign = 'right';
+      x.fillText(money(bruto), xs2[2] + w2[2] - 16, y + 48);
+      if (ativo) { x.fillText('− ' + money(trib), xs2[3] + w2[3] - 16, y + 48); x.fillText(money(bruto - trib), xs2[4] + w2[4] - 16, y + 48); }
+      y += 80;
+    }
+    pages.forEach(function (c, i) { var k = c.getContext('2d'); k.textAlign = 'right'; k.fillStyle = MUT; k.font = '400 20px ' + SANS; k.fillText('Página ' + (i + 1) + ' de ' + pages.length + ' · gerado em ' + fmtBr(ymd(new Date())), DOC_W - ML, 1760); });
+    return pages;
+  }
+  async function ctDesenha() {
+    var tk = ++ctBusy;
+    try { var pg = await ctRender(); if (tk !== ctBusy) return; ctPages = pg; $('ct-err').hidden = true; $('ct-prev').src = pg[0].toDataURL('image/jpeg', 0.75); $('ct-npg').textContent = pg.length > 1 ? 'O resumo tem ' + pg.length + ' páginas. A prévia mostra a primeira.' : ''; try { renderFin(); } catch (e) {} }
+    catch (e) { $('ct-err').hidden = false; $('ct-err').textContent = 'Não foi possível preparar o resumo. Tente de novo.'; }
+  }
+  function ctAgenda() { clearTimeout(ctT); ctT = setTimeout(ctDesenha, 250); }
+  $('fresumo').addEventListener('click', function () {
+    $('ct-mes').value = finMonth; $('ct-pct').value = +TRIB.pct > 0 ? String(TRIB.pct) : ''; $('ct-desde').value = TRIB.desde || '2027-01-01';
+    $('ctov').hidden = false; ctDesenha();
+  });
+  $('fdocs').addEventListener('click', function () { $('dmov').hidden = false; });
+  $('dm-close').addEventListener('click', function () { $('dmov').hidden = true; });
+  $('dm-demo').addEventListener('click', function () { $('dmov').hidden = true; $('fdemo').click(); });
+  $('dm-res').addEventListener('click', function () { $('dmov').hidden = true; $('fresumo').click(); });
+  $('ct-mes').addEventListener('change', ctAgenda);
+  $('ct-pct').addEventListener('input', function () { var v = parseFloat(String($('ct-pct').value).replace(',', '.')); TRIB.pct = isFinite(v) && v > 0 ? Math.min(100, v) : 0; tribSave(); ctAgenda(); try { render(); } catch (e) {} });
+  $('ct-desde').addEventListener('change', function () { if ($('ct-desde').value) { TRIB.desde = $('ct-desde').value; tribSave(); ctAgenda(); try { render(); } catch (e) {} } });
+  $('ct-close').addEventListener('click', function () { $('ctov').hidden = true; });
+  $('ct-pdf').addEventListener('click', async function () { if (!ctPages.length) return; try { baixaBlob(await dPdfBlob(ctPages), ctNomeArq()); toast('PDF salvo'); } catch (e) { toast('Não foi possível gerar o PDF.'); } });
+  $('ct-share').addEventListener('click', async function () {
+    if (!ctPages.length) return;
+    var blob = await dPdfBlob(ctPages), file = null;
+    try { file = new File([blob], ctNomeArq(), { type: 'application/pdf' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Resumo do mês para o contador' }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    baixaBlob(blob, ctNomeArq()); toast('PDF salvo.');
+  });
+
   /* ---------- cópia de segurança ---------- */
   function lastBackup() { try { return localStorage.getItem(LSB) || ''; } catch (e) { return ''; } }
   async function shareOrDownload(name, text) {
@@ -4116,9 +4263,11 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function renderPFin() {
     var list = sessOfName(curName()).filter(function (a) { return !inat(a); });
     var rec = 0, pen = 0;
-    list.forEach(function (a) { var v = +a.valor || 0; if (a.pago) rec += v; else pen += v; });
+    var tt = 0, ativo = +TRIB.pct > 0;
+    list.forEach(function (a) { var v = +a.valor || 0; if (a.pago) rec += v; else pen += v; var q = tribDe(a); if (q) tt += q.t; });
     $('pf-kpis').innerHTML =
       '<div class="kpi"><span>Recebido</span><b class="num">' + money(rec) + '</b></div>' +
+      (ativo ? '<div class="kpi"><span>Tributo</span><b class="num">− ' + money(tt) + '</b></div><div class="kpi"><span>Líquido</span><b class="num">' + money(rec - tt) + '</b></div>' : '') +
       '<div class="kpi"><span>A receber</span><b class="num">' + money(pen) + '</b></div>' +
       '<div class="kpi"><span>Sessões</span><b class="num">' + list.length + '</b></div>';
     $('pf-list').innerHTML = list.length ? list.map(function (a) {
@@ -4126,7 +4275,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       var right = a.pago ? '<button type="button" class="pill paidp" data-pagoedit="' + esc(a.id) + '" title="Toque para mudar a data do pagamento ou o mês em que conta">Pago' + (a.pagoEm ? ' em ' + esc(fmtBr(a.pagoEm).slice(0, 5)) : '') + ' · ' + esc(a.forma || 'Pix') + (a.mesRef && a.mesRef !== String(a.pagoEm || '').slice(0, 7) ? ' · conta em ' + esc(a.mesRef.slice(5) + '/' + a.mesRef.slice(0, 4)) : '') + ' ✎</button>'
         : (v > 0 ? '<button type="button" class="lnk" data-pay="' + esc(a.id) + '">Marcar pago</button>' : (inclPacote(a) ? '' : '<span class="pill">Sem valor</span>'));
       return '<div class="pat"><div class="nm"><b class="num">' + esc(fmtBr(a.dia) + ' ' + a.hora) + '</b><small>' + esc(a.snome || svcName(a.servico)) + '</small></div>' +
-        '<div class="side">' + right + '<span class="val num">' + money(v) + '</span></div></div>';
+        '<div class="side">' + right + '<span class="val num">' + money(v) + '</span>' + (function () { var q = tribDe(a); return q ? '<span class="trl num">Tributo − ' + money(q.t) + ' · Líquido ' + money(q.liq) + '</span>' : ''; })() + rsBadge(a) + '</div></div>';
     }).join('') : '<div class="note">Nenhuma sessão com cobrança para este paciente.</div>';
   }
   $('pf-list').addEventListener('click', function (e) {
@@ -4373,7 +4522,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
   function renderRS() {
     var all = rsRows(), faltam = all.filter(function (a) { return !a.rs; }), tot = faltam.reduce(function (t, a) { return t + (+a.valor || 0); }, 0);
     $('rsbadge').textContent = faltam.length ? '· ' + faltam.length : '';
-    $('rssum').innerHTML = '<span><b class="num">' + faltam.length + '</b> faltam lançar</span><span><b class="num">' + (all.length - faltam.length) + '</b> lançados</span>' + (faltam.length ? '<span>A lançar: <b class="num">' + money(tot) + '</b></span>' : '');
+    $('rssum').innerHTML = '<span><b class="num">' + faltam.length + '</b> pendentes</span><span><b class="num">' + (all.length - faltam.length) + '</b> emitidos</span>' + (faltam.length ? '<span>A emitir: <b class="num">' + money(tot) + '</b></span>' : '');
     var l = all.filter(function (a) { return rsFilter === 'falta' ? !a.rs : (rsFilter === 'lancadas' ? !!a.rs : true); });
     $('rslist').innerHTML = l.length ? l.map(function (a) {
       var q = rsPagador(a), cpf = q.cpf ? esc(q.cpf) : '', ok = !!a.rs;
@@ -4382,7 +4531,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
       return '<div class="rsr"><div class="t"><div><b>' + esc(q.nome) + '</b><small class="num">' + l2 + '</small></div></div><div class="acts">' +
         (q.casal ? '<button type="button" class="rsq' + (q.pend ? '' : ' set') + '" data-rsq="' + esc(a.id) + '" title="Toque para escolher quem pagou">' + (q.pend ? 'Quem pagou?' : 'Pagou: ' + esc(firstName(q.nome))) + ' ▾</button>' : '') +
         (cpf ? '<button type="button" class="lnk" data-rscpf="' + esc(q.cpf) + '">Copiar CPF</button>' : '') +
-        '<button type="button" class="rsb' + (ok ? ' ok' : '') + '" data-rs="' + esc(a.id) + '">' + (ok ? 'Lançado ✓' : 'Falta lançar') + '</button></div></div>';
+        '<button type="button" class="rsb' + (ok ? ' ok' : '') + '" data-rs="' + esc(a.id) + '">' + (ok ? 'Emitido ✓' : 'Pendente') + '</button></div></div>';
     }).join('') : '<div class="note">' + (rsFilter === 'falta' ? (all.length ? 'Tudo lançado neste mês. ✓' : 'Nenhum pagamento de paciente em ' + esc(monthLabel(finMonth)) + '.') : 'Nada por aqui.') + '</div>';
     $('rspane').hidden = finView !== 'rs'; $('recpane').hidden = finView === 'rs';
     Array.prototype.forEach.call($('fview').children, function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-fv') === finView)); });
@@ -4403,7 +4552,7 @@ h2,h3.sec,.rem h2,.svcs h2{color:var(--gold-tx)!important}
     if (!a) return;
     if (t.hasAttribute('data-rsq')) { save(Object.assign({}, a, { rsq: a.rsq === '1' ? '2' : '1' })); return; }
     if (!a.rs) { var q = rsPagador(a); if (q.pend) { toast('Escolha primeiro quem pagou.'); return; } }
-    save(Object.assign({}, a, a.rs ? { rs: '', rsEm: '' } : { rs: '1', rsEm: ymd(new Date()) })).then(function () { toast(a.rs ? 'Voltou para "Falta lançar"' : 'Marcado como lançado ✓'); });
+    save(Object.assign({}, a, a.rs ? { rs: '', rsEm: '' } : { rs: '1', rsEm: ymd(new Date()) })).then(function () { toast(a.rs ? 'Voltou para "Pendente"' : 'Marcado como emitido ✓'); });
   });
   $('fprev').addEventListener('click', function () { finMonth = shiftMonth(finMonth, -1); renderFin(); });
   $('fnext').addEventListener('click', function () { finMonth = shiftMonth(finMonth, 1); renderFin(); });
